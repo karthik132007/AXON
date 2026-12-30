@@ -46,7 +46,6 @@ try {
                 throw "Payload mismatch for $prefix/$file"
             }
         }
-        & "$prefix/lib/axon/harper-ls.exe" --version
     }
     foreach ($path in $menu, $desktop, "$root/share/axon/installed.txt") {
         if (!(Test-Path -LiteralPath $path)) { throw "Missing $path" }

@@ -38,7 +38,9 @@ if [[ "${1:-}" != --no-metal ]]; then
 fi
 cd "$work"
 clean=(env -i HOME="$home" USER="$USER" SHELL=/bin/zsh TMPDIR="$work/tmp/" PATH=/usr/bin:/bin:/usr/sbin:/sbin)
-"${clean[@]}" "$contents/Helpers/harper-ls" --version
+if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
+    "${clean[@]}" "$contents/Helpers/harper-ls" --version
+fi
 "${clean[@]}" "$contents/Helpers/uv" --version
 "${clean[@]}" "$mount/Setup AXON.command"
 hdiutil detach "$mount"

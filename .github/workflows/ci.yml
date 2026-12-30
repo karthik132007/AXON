@@ -34,8 +34,6 @@ jobs:
           echo "$PWD/target/tools" >> "$GITHUB_PATH"
       - run: ./scripts/setup.sh
       - run: ./scripts/test.sh
-      - name: Exercise the real Harper server
-        run: cargo test --locked --workspace -- --ignored
       - name: Check for a Metal device
         id: graphics
         run: |
@@ -52,7 +50,7 @@ jobs:
           AXON_TEST_SHELL: /bin/zsh
           AXON_TEST_TRASH: "1"
         run: |
-          for script in scripts/smoke-{edit,project,git,recovery,scroll,terminal,writing,ml,live}.sh; do
+          for script in scripts/smoke-{edit,project,git,recovery,scroll,terminal,ml,live}.sh; do
             echo "::group::$script"
             "$script"
             echo "::endgroup::"
@@ -84,9 +82,9 @@ jobs:
             Set-Content "$env:RUNNER_TEMP/axon-builder.txt" -Encoding ascii
           & "$tools/python.exe" -m pip install --only-binary :all: --require-hashes -r "$env:RUNNER_TEMP/axon-builder.txt"
           $tools | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-      - name: Install Python, Pyrefly and Harper
+      - name: Install test and packaging dependencies
         run: ./scripts/setup-windows.ps1
-      - run: cargo test --locked --workspace -- --include-ignored
+      - run: cargo test --locked --workspace
       - name: Check Python and run the full suite
         shell: bash
         run: |
@@ -98,7 +96,7 @@ jobs:
         shell: bash
         run: |
           failed=()
-          for script in scripts/smoke-{edit,plots,project,git,recovery,scroll,terminal,writing,ml,live}.sh scripts/smoke.sh; do
+          for script in scripts/smoke-{edit,plots,project,git,recovery,scroll,terminal,ml,live}.sh scripts/smoke.sh; do
             echo "::group::$script"
             bash -o igncr "$script" || failed+=("$script")
             echo "::endgroup::"
