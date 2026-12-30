@@ -30,7 +30,17 @@ else:
     import resource
 
     resource.setrlimit(resource.RLIMIT_CPU, (10, 12))
-    resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))
+    limit = 1024**3
+    if sys.platform == "darwin":
+        import psutil
+
+        # Darwin already maps the shared cache above 1 GiB at startup.
+        # Bound additional address space without raising an inherited cap.
+        limit = min(
+            resource.getrlimit(resource.RLIMIT_AS)[0],
+            psutil.Process().memory_info().vms + limit,
+        )
+    resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
 import matplotlib as mpl  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib import mathtext  # noqa: E402

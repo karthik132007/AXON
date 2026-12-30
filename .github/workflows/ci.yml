@@ -1,4 +1,4 @@
-name: Linux and Windows checks
+name: Linux, macOS and Windows checks
 on: [push, pull_request]
 permissions:
   contents: read
@@ -15,6 +15,57 @@ jobs:
       - run: ./scripts/setup.sh
       - run: ./scripts/test.sh
       - run: ./scripts/build.sh
+
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 3
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
+      PYTEST_ADDOPTS: -rs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Prepare the pinned Apple Silicon uv tool
+        run: |
+          ./scripts/setup-macos-uv.sh
+          echo "$PWD/target/tools" >> "$GITHUB_PATH"
+      - run: ./scripts/setup.sh
+      - run: ./scripts/test.sh
+      - name: Exercise the real Harper server
+        run: cargo test --locked --workspace -- --ignored
+      - name: Check for a Metal device
+        id: graphics
+        run: |
+          device=$(swift -e 'import Metal; print(MTLCreateSystemDefaultDevice()?.name ?? "unavailable")')
+          echo "Metal device is $device"
+          if [[ "$device" == unavailable ]]; then
+            echo "::warning::No Metal device on this runner. GPUI launch and interaction tests require hardware."
+            echo "headless=--no-metal" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Exercise desktop workflows on Metal
+        if: steps.graphics.outputs.headless == ''
+        env:
+          AXON_SMOKE_SECONDS: 180
+          AXON_TEST_SHELL: /bin/zsh
+          AXON_TEST_TRASH: "1"
+        run: |
+          for script in scripts/smoke-{edit,project,git,recovery,scroll,terminal,writing,ml,live}.sh; do
+            echo "::group::$script"
+            "$script"
+            echo "::endgroup::"
+          done
+      - name: Build the release app and verify the disk image
+        run: ./scripts/bundle-macos.sh
+      - name: Install in a fresh home and run a real kernel
+        run: ./scripts/check-macos-release.sh ${{ steps.graphics.outputs.headless }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AXON-macos-arm64
+          path: target/dist/AXON-macos-arm64.dmg*
+          if-no-files-found: error
 
   windows:
     runs-on: windows-latest

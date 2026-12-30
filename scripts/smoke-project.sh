@@ -4,7 +4,11 @@ cd "$(dirname "$0")/.."
 cargo build --locked --features ui-smoke
 # Use the workspace filesystem. Some Linux desktops disable Trash on /tmp.
 run_dir=$(mktemp -d "$PWD/target/project-test.XXXXXXXX")
-if command -v gio >/dev/null; then
+if [[ "$(uname -s)" == Darwin ]]; then
+    # Finder Trash is not redirected by XDG_DATA_HOME. Opt in to the final
+    # confirmation with AXON_TEST_TRASH=1 on a disposable profile.
+    export TMPDIR="$run_dir"
+elif command -v gio >/dev/null; then
     export XDG_DATA_HOME="$run_dir/data" GIO_USE_VFS=local AXON_TEST_TRASH=1 TMPDIR="$run_dir"
     mkdir -p "$XDG_DATA_HOME"
 fi

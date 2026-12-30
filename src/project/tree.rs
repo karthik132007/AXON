@@ -270,7 +270,7 @@ impl Axon {
             .child(
                 button("Quick open", "search", "Quick Open", p.sub, cx)
                     .child(div().flex_1())
-                    .child(label("Ctrl P", p.comment).text_size(px(11.))),
+                    .child(label(shortcut_label("Ctrl P"), p.comment).text_size(px(11.))),
             )
             .into_any_element()
     }
@@ -343,7 +343,7 @@ impl Axon {
                 .gap_2()
                 .h(px(29.))
                 .child(div().flex_1())
-                .child(label(keys, p.sub).text_size(px(11.))),
+                .child(label(shortcut_label(keys), p.sub).text_size(px(11.))),
             );
         }
         titlebar::backdrop(w)

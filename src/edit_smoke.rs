@@ -38,12 +38,21 @@ pub(crate) fn click_at(position: Point<Pixels>, count: usize, w: &mut Window, cx
 }
 async fn key(k: &'static str, cx: &mut AsyncWindowContext) {
     cx.update(|w, cx| {
-        w.dispatch_keystroke(Keystroke::parse(k).unwrap(), cx);
+        w.dispatch_keystroke(smoke::keystroke(k), cx);
     })
     .unwrap();
     cx.background_executor()
         .timer(Duration::from_millis(155))
         .await;
+}
+async fn wait_for_save(view: &Entity<Axon>, cx: &mut AsyncWindowContext) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while cx.update(|_, cx| view.read(cx).tab().saving).unwrap() {
+        assert!(Instant::now() < deadline, "Notebook save timed out");
+        cx.background_executor()
+            .timer(Duration::from_millis(20))
+            .await;
+    }
 }
 async fn wait_parameter(view: &Entity<Axon>, name: &str, cx: &mut AsyncWindowContext) {
     for _ in 0..80 {
@@ -182,6 +191,20 @@ async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
         w.on_next_frame(|_, _| eprintln!("EDIT CODE"));
     })
     .unwrap();
+    #[cfg(target_os = "macos")]
+    {
+        key("cmd-q", cx).await;
+        cx.update(|_, cx| {
+            let s = view.read(cx);
+            assert_eq!(
+                s.dialog.as_ref().map(|d| d.kind.as_str()),
+                Some("Close window")
+            );
+            assert!(s.tab().dirty);
+        })
+        .unwrap();
+        key("escape", cx).await;
+    }
     cx.background_executor().timer(delay(1200)).await;
     for count in 1..=2 {
         cx.update(|w, cx| click(&view, w, cx, 1, count)).unwrap();
@@ -204,10 +227,14 @@ async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
     })
     .unwrap();
     key("ctrl-enter", cx).await;
+    // The earlier code edit may still be autosaving. Save the Markdown
+    // revision only after that write, then verify its bytes on disk.
+    wait_for_save(&view, cx).await;
     key("ctrl-s", cx).await;
-    cx.background_executor().timer(delay(450)).await;
+    wait_for_save(&view, cx).await;
     cx.update(|w, cx| {
         let t = view.read(cx).tab();
+        assert!(!t.dirty, "Markdown changes were not saved");
         assert!(!t.editing && t.tx.is_none() && view.read(cx).focus.is_focused(w));
         assert_eq!(t.current, 1);
     })

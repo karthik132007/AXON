@@ -12,6 +12,10 @@ fn executable() -> PathBuf {
     if let Some(path) = std::env::var_os("AXON_HARPER_LS") {
         return path.into();
     }
+    #[cfg(target_os = "macos")]
+    if let Some(contents) = crate::macos::contents() {
+        return contents.join("Helpers/harper-ls");
+    }
     if let Ok(exe) = std::env::current_exe()
         && let Some(bin) = exe.parent()
     {

@@ -9,6 +9,10 @@ pub fn paste(text: &str, bracketed: bool) -> Vec<u8> {
 }
 pub fn encode(k: &Keystroke, mode: TermMode) -> Option<Vec<u8>> {
     let m = k.modifiers;
+    #[cfg(target_os = "macos")]
+    if m.platform {
+        return None;
+    }
     let key = k.key.as_str();
     let modifier = 1 + u8::from(m.shift) + 2 * u8::from(m.alt) + 4 * u8::from(m.control);
     let special = match key {
@@ -100,6 +104,17 @@ pub fn encode(k: &Keystroke, mode: TermMode) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::{Keystroke, TermMode, encode, paste};
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn command_shortcuts_never_type_into_the_shell() {
+        for key in ["cmd-c", "cmd-v", "cmd-s"] {
+            assert_eq!(
+                encode(&Keystroke::parse(key).unwrap(), TermMode::NONE),
+                None
+            );
+        }
+    }
+
     #[test]
     fn shell_interactions() {
         for (k, expected) in [

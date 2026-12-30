@@ -12,7 +12,7 @@ AXON is a native IDE for Python notebooks, built with Rust and GPUI. Run code in
   <a href="docs/screenshots/axon-tensor.png"><img src="docs/screenshots/axon-tensor.png" width="49%" alt="Wave interference plotted alongside a 24 × 32 tensor heatmap, histogram and autograd links"></a>
 </p>
 
-AXON is in early development. Linux is the primary platform. [Windows x64 support](GUIDE.md#windows-x64) is experimental.
+AXON is in early development. Linux is the primary platform. [Apple Silicon macOS](GUIDE.md#macos-on-apple-silicon) and [Windows x64](GUIDE.md#windows-x64) support are experimental.
 
 ## Getting started
 

@@ -82,6 +82,10 @@ $work = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath())
 $dir = New-Item -ItemType Directory -Path "$work/chooser"
 $file = Join-Path $dir.FullName 'README.md'
 Set-Content -LiteralPath $file -Value '# Chooser check'
+# Harper can inherit the redirected stderr pipe when README.md opens and
+# keep it open after AXON exits. The writing smoke tests Harper separately.
+New-Item -ItemType Directory -Path "$work/settings" | Out-Null
+Set-Content -LiteralPath "$work/settings/settings.toml" -Value 'harper = false'
 $launch = [Diagnostics.ProcessStartInfo]::new((Resolve-Path 'target/debug/axon.exe').Path)
 $launch.UseShellExecute = $false
 $launch.RedirectStandardError = $true

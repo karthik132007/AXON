@@ -1,5 +1,51 @@
 //! Explicit development test on a fresh in-memory tab. Never run a supplied notebook.
 use super::*;
+
+// AppKit suspends its display link for fully covered windows. Timed smoke
+// tests still need GPUI to lay out the next frame before dispatching input.
+#[cfg(target_os = "macos")]
+pub fn draw_while_occluded(w: &mut Window, cx: &mut App) {
+    w.spawn(cx, async move |cx| {
+        let mut logged = false;
+        loop {
+            cx.background_executor()
+                .timer(Duration::from_millis(33))
+                .await;
+            let frame = cx.update(|w, cx| {
+                if !w.is_visible() {
+                    if !logged {
+                        eprintln!("AXON smoke window occluded, drawing without presentation");
+                        logged = true;
+                    }
+                    w.draw(cx).clear(cx);
+                }
+            });
+            if frame.is_err() {
+                break;
+            }
+        }
+    })
+    .detach();
+}
+
+/// Drive the same shortcuts as a user of the platform's text editor.
+pub fn keystroke(key: &'static str) -> Keystroke {
+    let mut stroke = Keystroke::parse(key).unwrap();
+    if cfg!(target_os = "macos")
+        && stroke.modifiers.control
+        && !matches!(stroke.key.as_str(), "tab" | "space")
+    {
+        stroke.modifiers.control = false;
+        stroke.modifiers.platform = true;
+        match key {
+            "ctrl-home" => stroke.key = "up".into(),
+            "ctrl-end" => stroke.key = "down".into(),
+            _ => {}
+        }
+    }
+    stroke
+}
+
 pub fn start(view: Entity<Axon>, w: &mut Window, cx: &mut App) {
     w.set_window_title(&format!("AXON Smoke {}", std::process::id()));
     w.spawn(cx, async move |cx| {
@@ -21,7 +67,7 @@ pub fn start(view: Entity<Axon>, w: &mut Window, cx: &mut App) {
                 .timer(Duration::from_millis(200))
                 .await;
             cx.update(|w, cx| {
-                w.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+                w.dispatch_keystroke(keystroke(key), cx);
                 if key == "ctrl-shift-p" {
                     assert!(view.read(cx).dialog.is_some(), "Palette did not open")
                 }
@@ -31,7 +77,6 @@ pub fn start(view: Entity<Axon>, w: &mut Window, cx: &mut App) {
             })
             .unwrap();
         }
-        #[cfg(windows)]
         let mut kernel = None;
         for stage in 0..14 {
             let mut passed = false;
@@ -264,6 +309,14 @@ head = torch.nn.Linear(12, 2)"#));
                                 // SAFETY: OpenProcess returned a new handle owned by this test.
                                 kernel = Some(unsafe { OwnedHandle::from_raw_handle(handle) });
                             }
+                            #[cfg(unix)]
+                            {
+                                let pid = rustix::process::Pid::from_raw(t.pid.try_into().unwrap()).unwrap();
+                                rustix::process::test_kill_process(pid).unwrap();
+                                #[cfg(target_os = "macos")]
+                                assert!(crate::macos::resident_kib(t.pid).is_some_and(|n| n > 0));
+                                kernel = Some(pid);
+                            }
                             t.tx = None;
                         }
                     }
@@ -442,11 +495,10 @@ torch.allclose(a, b)"#));
             // SAFETY: kernel holds the process handle for the entire nonblocking check.
             assert_eq!(unsafe { WaitForSingleObject(kernel.as_raw_handle(), 0) }, WAIT_OBJECT_0, "kernel still alive");
         }
-        #[cfg(not(windows))]
-        let pid = cx.update(|_, cx| view.read(cx).tab().pid).unwrap();
-        #[cfg(not(windows))]
-        assert!(
-            !PathBuf::from(format!("/proc/{pid}")).exists(),
+        #[cfg(unix)]
+        assert_eq!(
+            rustix::process::test_kill_process(kernel.unwrap()),
+            Err(rustix::io::Errno::SRCH),
             "kernel still alive"
         );
         let _ = cx.update(|_, cx| {
@@ -483,6 +535,11 @@ async fn pick_preflight_variables(view: &Entity<Axon>, cx: &mut AsyncWindowConte
             .await;
         let index = cx
             .update(|w, cx| {
+                // A delayed macOS display callback can leave the previous
+                // slot's menu in the shared scroll handle. Lay out the current
+                // frame before reading either set of hit targets.
+                #[cfg(target_os = "macos")]
+                w.draw(cx).clear(cx);
                 let s = view.read(cx);
                 let picker = s.dialog.as_ref().unwrap().preflight.as_ref().unwrap();
                 let center = picker.rows.bounds_for_item(slot).unwrap().center();
@@ -515,6 +572,8 @@ async fn pick_preflight_variables(view: &Entity<Axon>, cx: &mut AsyncWindowConte
                 .await;
         }
         cx.update(|w, cx| {
+            #[cfg(target_os = "macos")]
+            w.draw(cx).clear(cx);
             if slot == 3 {
                 let d = view.read(cx).dialog.as_ref().unwrap();
                 assert_eq!(d.field.read(cx).value().as_ref(), "tru");

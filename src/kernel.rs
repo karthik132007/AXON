@@ -46,6 +46,11 @@ pub fn bridge_python() -> PathBuf {
     if let Some(path) = std::env::var_os("AXON_PYTHON") {
         return path.into();
     }
+    #[cfg(target_os = "macos")]
+    if crate::macos::contents().is_some() {
+        let home = std::env::home_dir().expect("AXON needs a macOS home directory");
+        return venv_python(&home.join("Library/Application Support/AXON/runtime-313"));
+    }
     let exe = std::env::current_exe().unwrap_or_default();
     if let Some(bin) = exe.parent() {
         if bin.ends_with("target/debug") || bin.ends_with("target/release") {
@@ -72,6 +77,20 @@ pub fn bridge_python() -> PathBuf {
     } else {
         "python3".into()
     }
+}
+
+pub fn bridge_command() -> Result<Command> {
+    let python = bridge_python();
+    #[cfg(target_os = "macos")]
+    if std::env::var_os("AXON_PYTHON").is_none()
+        && crate::macos::contents().is_some()
+        && !python.try_exists()?
+    {
+        anyhow::bail!(
+            "Run Setup AXON.command on the disk image to install Python for this account."
+        );
+    }
+    Ok(python_command(python))
 }
 
 pub fn worker(dir: &Path, tx: Sender<V>, rx: Receiver<V>) -> Result<()> {
@@ -103,7 +122,7 @@ pub fn worker(dir: &Path, tx: Sender<V>, rx: Receiver<V>) -> Result<()> {
         tmp.path().join("live_kernel.py"),
         include_str!("../python/live_kernel.py"),
     )?;
-    let mut child = python_command(bridge_python())
+    let mut child = bridge_command()?
         .args(["-I", "-u"])
         .arg(file)
         .current_dir(dir)
@@ -112,6 +131,8 @@ pub fn worker(dir: &Path, tx: Sender<V>, rx: Receiver<V>) -> Result<()> {
         .spawn()
         .context(if cfg!(windows) {
             "Run AXON Setup.exe, Setup AXON.cmd or scripts/setup-windows.ps1, or set AXON_PYTHON"
+        } else if cfg!(target_os = "macos") {
+            "Run AXON.app/Contents/Resources/setup-runtime.sh or scripts/setup.sh, or set AXON_PYTHON"
         } else {
             "Run scripts/setup.sh or set AXON_PYTHON"
         })?;
@@ -171,6 +192,37 @@ pub fn launch(dir: PathBuf) -> (Sender<V>, Receiver<V>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_app_uses_the_user_runtime_even_before_setup() {
+        const CHILD: &str = "AXON_BUNDLE_TEST_HOME";
+        if let Some(home) = std::env::var_os(CHILD) {
+            let python =
+                Path::new(&home).join("Library/Application Support/AXON/runtime-313/bin/python");
+            assert_eq!(bridge_python(), python);
+            let error = bridge_command().unwrap_err().to_string();
+            assert!(error.contains("Setup AXON.command"), "{error}");
+            assert!(!python.exists());
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let bin = tmp.path().join("Test App.app/Contents/MacOS");
+        std::fs::create_dir_all(&bin).unwrap();
+        let exe = bin.join("AXON");
+        std::fs::copy(std::env::current_exe().unwrap(), &exe).unwrap();
+        let status = Command::new(exe)
+            .args([
+                "--exact",
+                "kernel::tests::mac_app_uses_the_user_runtime_even_before_setup",
+            ])
+            .env(CHILD, tmp.path())
+            .env("HOME", tmp.path())
+            .env_remove("AXON_PYTHON")
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
 
     #[test]
     fn interpreter_paths_match_platform_virtualenv_layout() {

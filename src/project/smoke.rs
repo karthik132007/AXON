@@ -1,7 +1,7 @@
 //! Exercise the workspace against temporary files and an isolated AXON_HOME.
 use super::*;
 fn key(binding: &'static str, w: &mut Window, cx: &mut App) {
-    w.dispatch_keystroke(Keystroke::parse(binding).unwrap(), cx);
+    w.dispatch_keystroke(crate::smoke::keystroke(binding), cx);
 }
 pub fn start(view: Entity<Axon>, w: &mut Window, cx: &mut App) {
     w.spawn(cx, async move |cx| exercise(view, cx).await)
@@ -34,7 +34,7 @@ async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
     if let Some(path) = std::env::var_os("AXON_CHOOSER_DIR") {
         let path = PathBuf::from(path);
         let expected_dir = path.canonicalize().unwrap();
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         let (changed, _subscription) = cx
             .update(|_, cx| {
                 let (sender, receiver) = async_channel::bounded(1);
@@ -52,7 +52,7 @@ async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
             cx.update(|w, cx| key(binding, w, cx)).unwrap();
             cx.background_executor().timer(wait).await;
         }
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         while cx
             .update(|_, cx| view.read(cx).dir != expected_dir)
             .unwrap()
@@ -64,7 +64,7 @@ async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
             key("ctrl-o", w, cx);
         })
         .unwrap();
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         while cx
             .update(|_, cx| view.read(cx).tab().path.is_none())
             .unwrap()

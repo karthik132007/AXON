@@ -54,7 +54,7 @@ fn save_cache(path: &Path, rendered: &HashMap<String, String>) {
 }
 fn render(values: &[String]) -> anyhow::Result<HashMap<String, Arc<Image>>> {
     let dir = tempfile::tempdir()?;
-    let mut child = kernel::python_command(kernel::bridge_python())
+    let mut child = kernel::bridge_command()?
         .args(["-I", "-c", include_str!("../python/math_render.py")])
         .current_dir(dir.path())
         .env("MPLCONFIGDIR", dir.path())

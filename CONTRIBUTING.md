@@ -23,6 +23,27 @@ The main test script checks formatting, workspace compilation, Clippy with warni
 
 Do not add a notebook to CI which imports private data, calls external services or installs packages. Keep code execution opt-in. Pass structured JSON over the bridge, avoid Python repr of arbitrary objects and test dispatch against an uninstrumented reference. Keep graph and gradient data independent of the live autograd graph. Recheck compatibility before updating the pinned GPUI release or lockfile.
 
+## macOS
+
+On Apple Silicon, install the Apple Command Line Tools and native stable Rust with rustfmt and Clippy. The following commands use the same private uv executable as the DMG.
+
+```sh
+./scripts/setup-macos-uv.sh
+export PATH="$PWD/target/tools:$PATH"
+./scripts/setup.sh
+./scripts/test.sh
+cargo test --locked --workspace -- --ignored
+./scripts/smoke-chooser.sh
+./scripts/bundle-macos.sh
+./scripts/check-macos-release.sh
+```
+
+The chooser check opens two native panels. Press **⌘⇧G** and enter the printed folder in the first panel and the printed file in the second. The test verifies both paths. The Linux chooser uses D-Bus. On a disposable Mac account, `AXON_TEST_TRASH=1 ./scripts/smoke-project.sh` also sends one generated file to Finder Trash. Use `AXON_TEST_SHELL=/bin/zsh` for the terminal check.
+
+The image and SHA-256 file appear in `target/dist`. Packaging compiles against the tracked examples at HEAD. The release check mounts the image read-only, installs into a temporary home with only system tools on PATH, ejects it and repeats setup. It tests a real IPC kernel, an unchanged notebook after app launch, and a separate GPUI test executable using the installed interpreter and helpers. CI explicitly reports a missing Metal device and uses `--no-metal` to limit the release check to installation and kernel execution. Timed UI smoke builds keep laying out covered windows when AppKit suspends display callbacks.
+
+For distribution outside development, sign nested helpers and then the app with a Developer ID Application identity, hardened runtime and a secure timestamp. Verify the signed payload, sign the disk image, submit it with `xcrun notarytool`, staple the accepted ticket and test the downloaded image on a fresh Mac with Gatekeeper enabled. Follow [Apple’s notarization guidance](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution). CI uses ad-hoc signatures and has no signing credentials.
+
 ## Application icon
 
 The toolbars and Linux desktop use `assets/axon.svg`. After editing it, regenerate the Windows icon with librsvg and ImageMagick. Keep resource ID 1 in `axon.rc` so GPUI can load it from the executable.

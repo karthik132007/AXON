@@ -23,7 +23,7 @@ impl Search {
                             .font_weight(FontWeight::MEDIUM),
                     )
                     .when(width >= 520., |r| {
-                        r.child(label(shortcut, p.sub).text_size(px(10.)))
+                        r.child(label(shortcut_label(shortcut), p.sub).text_size(px(10.)))
                     })
                     .when(active, |b| b.bg(rgb(p.selected)))
                     .on_click(cx.listener(move |s, _, w, cx| s.open_search(cmd, w, cx))),

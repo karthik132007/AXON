@@ -495,6 +495,10 @@ impl Axon {
             "ctrl-`" | "ctrl-j" => "Terminal",
             "ctrl-shift-`" | "ctrl-shift-~" => "New terminal",
             _ if !focused => return false,
+            #[cfg(target_os = "macos")]
+            "ctrl-c" if e.keystroke.modifiers.platform => "Copy terminal",
+            #[cfg(target_os = "macos")]
+            "ctrl-v" if e.keystroke.modifiers.platform => "Paste terminal",
             "ctrl-shift-c" => "Copy terminal",
             "ctrl-shift-v" | "shift-insert" => "Paste terminal",
             "ctrl-shift-f" => "Find in terminal",
@@ -692,7 +696,7 @@ mod tests {
         let env = root.path().join(".venv");
         std::fs::create_dir_all(env.join("bin")).unwrap();
         std::fs::write(env.join("pyvenv.cfg"), "").unwrap();
-        std::os::unix::fs::symlink("/bin/true", env.join("bin/python")).unwrap();
+        std::os::unix::fs::symlink("/bin/sh", env.join("bin/python")).unwrap();
         let exe = env.join("bin/python").display().to_string();
         let cfg = Settings {
             shell: "/bin/sh".into(),

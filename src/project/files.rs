@@ -9,6 +9,18 @@ mod windows;
 #[cfg(windows)]
 pub(crate) use windows::document_path;
 
+#[cfg(target_os = "macos")]
+pub(crate) fn document_path(path: PathBuf, _roots: &[PathBuf]) -> std::io::Result<PathBuf> {
+    // Finder and TMPDIR can name the same project as /private/var or /var.
+    // Keep the last component untouched so saves still reject file symlinks.
+    match (path.parent(), path.file_name()) {
+        (Some(dir), Some(name)) if !dir.as_os_str().is_empty() => {
+            Ok(dir.canonicalize()?.join(name))
+        }
+        _ => Ok(path),
+    }
+}
+
 pub fn notebook(path: &Path) -> bool {
     path.extension()
         .is_some_and(|x| x.eq_ignore_ascii_case("ipynb"))
@@ -57,15 +69,30 @@ pub fn preview_bytes(root: &Path, relative: &Path) -> Option<Vec<u8>> {
     const MAX: u64 = 16 * 1024 * 1024;
     #[cfg(unix)]
     {
-        use rustix::fs::{Mode, OFlags, ResolveFlags, openat2};
+        use rustix::fs::{Mode, OFlags};
         use std::io::Read;
         let dir = fs::File::open(root).ok()?;
-        let fd = openat2(
+        let flags = OFlags::RDONLY | OFlags::NONBLOCK | OFlags::CLOEXEC;
+        #[cfg(target_os = "macos")]
+        let fd = {
+            use std::path::Component;
+            // NOFOLLOW_ANY rejects links in every component. Also forbid
+            // absolute paths and parent traversal before the single open.
+            if !relative
+                .components()
+                .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
+            {
+                return None;
+            }
+            rustix::fs::openat(&dir, relative, flags | OFlags::NOFOLLOW_ANY, Mode::empty()).ok()?
+        };
+        #[cfg(not(target_os = "macos"))]
+        let fd = rustix::fs::openat2(
             &dir,
             relative,
-            OFlags::RDONLY | OFlags::NONBLOCK | OFlags::CLOEXEC,
+            flags,
             Mode::empty(),
-            ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS,
+            rustix::fs::ResolveFlags::BENEATH | rustix::fs::ResolveFlags::NO_SYMLINKS,
         )
         .ok()?;
         let file = fs::File::from(fd);
@@ -144,6 +171,16 @@ pub fn copy(from: &Path, to: &Path) -> anyhow::Result<()> {
     copy_inside(from, &staged, 0)?;
     relocate(&staged, to)
 }
+#[cfg(target_os = "macos")]
+pub fn trash(path: &Path) -> anyhow::Result<()> {
+    use objc2_foundation::{NSFileManager, NSURL};
+    let url = NSURL::from_file_path(path).context("Invalid file URL for Trash")?;
+    NSFileManager::defaultManager()
+        .trashItemAtURL_resultingItemURL_error(&url, None)
+        .map_err(|error| anyhow::anyhow!("Cannot move to Trash: {error}"))
+}
+
+#[cfg(not(target_os = "macos"))]
 pub fn trash(path: &Path) -> anyhow::Result<()> {
     let res = std::process::Command::new("gio")
         .arg("trash")
@@ -219,6 +256,23 @@ pub fn visible(roots: Vec<PathBuf>, expanded: HashSet<PathBuf>, hidden: bool) ->
 #[cfg(test)]
 mod tests {
     use super::{child, copy, create, fs, read_document, relocate, text_bytes, visible};
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_document_uses_the_project_root_but_keeps_the_leaf_symlink() {
+        use std::os::unix::fs::symlink;
+        let tmp = tempfile::tempdir().unwrap();
+        let folder = tmp.path().join("café");
+        fs::create_dir(&folder).unwrap();
+        let alias = tmp.path().join("alias");
+        symlink(&folder, &alias).unwrap();
+        fs::write(folder.join("target"), b"original").unwrap();
+        symlink("target", folder.join("note")).unwrap();
+        let canonical = folder.canonicalize().unwrap();
+        let note = super::document_path(alias.join("note"), &[]).unwrap();
+        assert_eq!(note, canonical.join("note"));
+        assert!(axon_notebook::atomic(&note, b"new", None).is_err());
+        assert_eq!(fs::read(folder.join("target")).unwrap(), b"original");
+    }
     #[cfg(windows)]
     #[test]
     fn picker_and_explorer_share_a_document_key() {
@@ -274,9 +328,15 @@ mod tests {
         let root = tmp.path().join("docs");
         fs::create_dir(&root).unwrap();
         fs::write(root.join("plot.png"), b"data").unwrap();
+        fs::create_dir(root.join("figures")).unwrap();
+        fs::write(root.join("figures/chart.png"), b"chart").unwrap();
         fs::write(tmp.path().join("outside.png"), b"outside").unwrap();
         #[cfg(unix)]
-        std::os::unix::fs::symlink(tmp.path(), root.join("link")).unwrap();
+        {
+            std::os::unix::fs::symlink(tmp.path(), root.join("link")).unwrap();
+            std::os::unix::fs::symlink("../outside.png", root.join("leaf")).unwrap();
+            assert!(preview_bytes(&root, "leaf".as_ref()).is_none());
+        }
         #[cfg(windows)]
         {
             let status = std::process::Command::new("cmd")
@@ -291,7 +351,16 @@ mod tests {
             preview_bytes(&root, "./plot.png".as_ref()).unwrap(),
             b"data"
         );
-        for path in ["../outside.png", "link/outside.png", "."] {
+        assert_eq!(
+            preview_bytes(&root, "figures/chart.png".as_ref()).unwrap(),
+            b"chart"
+        );
+        for path in [
+            "../outside.png",
+            "figures/../../outside.png",
+            "link/outside.png",
+            ".",
+        ] {
             assert!(preview_bytes(&root, path.as_ref()).is_none());
         }
         assert!(preview_bytes(&root, &tmp.path().join("outside.png")).is_none());

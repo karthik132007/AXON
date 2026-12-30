@@ -82,7 +82,7 @@ async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
             #[cfg(windows)]
             let expected = dunce::canonicalize(&dir).unwrap();
             #[cfg(not(windows))]
-            let expected = dir.clone();
+            let expected = dir.canonicalize().unwrap();
             assert_eq!(r.root, expected);
             assert_eq!(
                 (r.branches.len(), r.commits.len(), r.staged(), r.unstaged()),

@@ -500,6 +500,7 @@ impl Axon {
     pub fn key(&mut self, e: &KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
         let k = e.keystroke.key.as_str();
         let m = &e.keystroke.modifiers;
+        let shortcut = m.control || m.secondary(cx);
         if self.preflight_key(k, w, cx) {
             cx.stop_propagation();
             w.prevent_default();
@@ -507,9 +508,7 @@ impl Axon {
         }
         if let Some(d) = &self.dialog {
             match k {
-                "p" | "f"
-                    if d.search.is_some() && m.control && !m.alt && !(k == "p" && m.shift) =>
-                {
+                "p" | "f" if d.search.is_some() && shortcut && !m.alt && !(k == "p" && m.shift) => {
                     let kind = if k == "p" {
                         "Quick open"
                     } else if m.shift {
@@ -576,7 +575,7 @@ impl Axon {
             return;
         }
         if self.viewer.is_some() {
-            if !matches!(k, "s" | "c") || m.control {
+            if !matches!(k, "s" | "c") || shortcut {
                 self.plot_action(k, w, cx)
             }
             cx.stop_propagation();
@@ -598,7 +597,7 @@ impl Axon {
         }
         let key = format!(
             "{}{}{}{}",
-            if m.control { "ctrl-" } else { "" },
+            if shortcut { "ctrl-" } else { "" },
             if m.shift { "shift-" } else { "" },
             if m.alt { "alt-" } else { "" },
             k
@@ -654,7 +653,7 @@ impl Axon {
                 "s" => self.action("Save all", w, cx),
                 "ctrl-s" => self.action("Keyboard shortcuts", w, cx),
                 "escape" => {}
-                _ => self.message = "Unknown shortcut after Ctrl K".into(),
+                _ => self.message = ui::shortcut_label("Unknown shortcut after Ctrl K").to_string(),
             }
             cx.stop_propagation();
             w.prevent_default();
@@ -663,7 +662,7 @@ impl Axon {
         }
         if key == "ctrl-k" {
             self.project.chord = Some(Instant::now());
-            self.message = "Ctrl K   ·   Waiting for second key".into();
+            self.message = ui::shortcut_label("Ctrl K   ·   Waiting for second key").to_string();
             cx.spawn(async move |weak, cx| {
                 cx.background_executor().timer(Duration::from_secs(4)).await;
                 let _ = weak.update(cx, |s, cx| {
@@ -672,7 +671,7 @@ impl Axon {
                         .is_some_and(|t| t.elapsed() >= Duration::from_secs(4))
                     {
                         s.project.chord = None;
-                        if s.message.starts_with("Ctrl K") {
+                        if s.message.starts_with(ui::shortcut_label("Ctrl K").as_ref()) {
                             s.message.clear();
                             cx.notify()
                         }

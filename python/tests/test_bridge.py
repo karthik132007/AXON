@@ -414,6 +414,52 @@ torch.allclose(left, right)""",
     assert data["mode"] == "visualize" and data["trace"] == []
 
 
+@pytest.mark.parametrize(
+    "device", ["cpu", "mps"] if sys.platform == "darwin" else ["cpu"]
+)
+def test_preflight_and_lens_match_plain_dropout_gradients(kernel, device):
+    if device == "mps":
+        import torch
+
+        if not torch.backends.mps.is_available():
+            pytest.skip("No MPS device on this Mac")
+    send, until = kernel
+    send(
+        code=f"""import copy, torch
+device = {device!r}
+rng = torch.mps if device == 'mps' else torch
+model = torch.nn.Sequential(torch.nn.Dropout(.5), torch.nn.Linear(3, 2)).to(device)
+criterion = torch.nn.MSELoss()
+X = torch.randn(16, 3, device=device)
+y = torch.randn(16, 2, device=device)
+reference = copy.deepcopy(model)
+state = rng.get_rng_state()
+criterion(reference(X), y).backward()
+rng.set_rng_state(state)"""
+    )
+    assert until()[-1]["status"] == "ok"
+    send("preflight", names=["model", "criterion", "X", "y"])
+    check = until("lens")[-1]["data"]["preflight"]
+    assert check["ok"] and check["gradients"] == 2, check
+    send(
+        code="""assert all(p.grad is None for p in model.parameters())
+assert torch.equal(state, rng.get_rng_state()), 'Pre-flight advanced the RNG'
+loss = criterion(model(X), y)
+loss.backward()""",
+        mode="visualize",
+    )
+    events = until()
+    assert events[-1]["status"] == "ok", [e.get("output") for e in events]
+    data = next(e["data"] for e in events if e["event"] == "lens")
+    assert not data["notice"] and any(e["phase"] == "backward" for e in data["trace"])
+    send(
+        code="""for p, ref in zip(model.parameters(), reference.parameters()):
+    assert p.grad.device.type == device
+    torch.testing.assert_close(p.grad, ref.grad)"""
+    )
+    assert until()[-1]["status"] == "ok"
+
+
 def test_guard_and_history(kernel, tmp_path):
     send, until = kernel
     path = tmp_path / "runs"

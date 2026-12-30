@@ -432,7 +432,8 @@ impl Axon {
                     let message = field.read(cx).value().to_string();
                     if message.trim().is_empty() {
                         field.update(cx, |f, cx| f.focus(w, cx));
-                        self.git.notice = "Enter a message and press Ctrl+Enter".into();
+                        self.git.notice =
+                            ui::shortcut_label("Enter a message and press Ctrl+Enter").to_string();
                     } else {
                         self.change_git(Action::Commit(message), w, cx);
                     }

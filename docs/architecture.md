@@ -40,7 +40,9 @@ Shell and notebook state are independent. Shell processes start on explicit requ
 
 `src/project.rs` owns folder roots, expansion, selection and file actions. GPUI renders the visible rows in a virtual list. Directory reads run on the background executor. Each refresh has a sequence number so an older result cannot replace a newer tree. Workspace search builds a separate results table indexed by displayed paths and line labels. Clicking a match opens the file, then focuses the corresponding cell and byte range once the editor exists.
 
-A UTF-8 text tab reuses one internal editor cell. Normal saves serialize its text. Recovery writes use the notebook snapshot format. Notebook structural actions are disabled for text tabs. Copies stage data in the destination directory. Moves and the final copy step use Linux no-replace rename. The native chooser uses GPUI's desktop portal support. The command palette also accepts typed paths.
+A UTF-8 text tab reuses one internal editor cell. Normal saves serialize its text. Recovery writes use the notebook snapshot format. Notebook structural actions are disabled for text tabs. Copies stage data in the destination directory. Linux and macOS use exclusive rename for moves and the final copy step. GPUI opens a desktop portal on Linux and native panels on macOS. The command palette also accepts typed paths.
+
+On macOS, AXON canonicalizes a document’s parent while preserving its final component for symlink checks. Preview reads reject parent traversal and use a directory-relative open with `O_NOFOLLOW_ANY`. Explorer sends confirmed deletions to Finder Trash through Foundation. The app resolves helper binaries relative to its own `Contents` directory and keeps the Python bridge in the user’s Application Support directory.
 
 `src/preferences.rs` keeps an in-memory copy of the last applied settings while the popup is open. Preview changes update the UI, Apply saves the current values as the new baseline, and Cancel restores that baseline.
 

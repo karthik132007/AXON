@@ -1,6 +1,6 @@
 # AXON user guide
 
-[Linux](#linux) · [Windows](#windows-x64) · [Lens](#using-lens) · [Plots](#matplotlib-and-seaborn) · [Projects](#projects-and-files) · [Editor](#editor) · [Terminal](#integrated-terminal) · [Recovery](#environments-and-recovery)
+[Linux](#linux) · [macOS](#macos-on-apple-silicon) · [Windows](#windows-x64) · [Lens](#using-lens) · [Plots](#matplotlib-and-seaborn) · [Projects](#projects-and-files) · [Editor](#editor) · [Terminal](#integrated-terminal) · [Recovery](#environments-and-recovery)
 
 ## Linux
 
@@ -29,6 +29,21 @@ The tested interpreter is CPython 3.13. The bridge uses jupyter_client and the s
 - For the **Linux archive**, extract it, enter `axon-linux-x86_64`, run `./setup-runtime.sh` once, then `./bin/axon share/axon/examples/mlp.ipynb`. The archive needs compatible Linux system libraries and uv for setup. The native program embeds the bridge sources. Keep its directory structure intact after setup.
 - The [Arch PKGBUILD](packaging/arch/PKGBUILD) builds from the checkout. Run `makepkg` inside `packaging/arch`. The package uses system Python unless `AXON_PYTHON` points to a separate bridge environment. Install it with your usual package manager. The package does not install PyTorch.
 - To uninstall a user installation, remove the AXON-specific files under the chosen prefix. These are `bin/axon`, `lib/axon/harper-ls`, `share/applications/axon.desktop`, `share/icons/hicolor/scalable/apps/axon.svg`, `share/licenses/axon` and `share/axon`. Save any edited example notebooks before removing that directory. For an Arch package, uninstall `axon` with your package manager. Leave `~/.config/axon` intact until any recovery files have been checked.
+
+## macOS on Apple Silicon
+
+The experimental arm64 build targets macOS 15 or newer and needs a Metal display. Intel Macs have no tested runtime or disk image. See the [test record](PROGRESS.md#apple-silicon) for the hardware and versions exercised.
+
+The development DMG contains an ad-hoc signed app. Apple has not notarized it. Gatekeeper may block downloaded copies. For a local build, follow the [macOS build instructions](CONTRIBUTING.md#macos).
+
+1. Open `AXON-macos-arm64.dmg` and drag **AXON.app** to **Applications**.
+2. Double-click **Setup AXON.command** on the mounted image. Wait for **AXON is ready** before ejecting. Setup needs internet access. The app includes uv and Harper, so installing the image requires neither Rust nor Homebrew.
+3. Open **AXON.app**. Use **⌘O** for a file or **⌘K**, then **⌘O** for a folder. Review the notebook before pressing **⌘Return** to run a cell. Use **⌘S** to save and **⌘⇧P** for commands. [Run history](#local-run-history) saves executed source locally by default.
+4. Use **⌘Q** to quit. AXON checks for unsaved changes and running terminal sessions, just as it does when you close the window.
+
+Setup installs CPython 3.13 and a private Jupyter bridge with PyTorch and Pyrefly under `~/Library/Application Support/AXON/runtime-313`. To repeat setup after an update, run `/Applications/AXON.app/Contents/Resources/setup-runtime.sh`. Moving the app leaves the runtime and your notebooks in place. If you install elsewhere, adjust that path.
+
+Use the interpreter picker to create or select a project environment with `ipykernel`. Package changes target that separate environment. The bundled runtime supports CPU execution. For [PyTorch on Metal](https://developer.apple.com/metal/pytorch/), check `torch.backends.mps.is_available()` and move both the model and its tensors to `"mps"` before using Pre-flight or Lens. Git features require Git on your Mac.
 
 ## Windows x64
 

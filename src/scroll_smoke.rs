@@ -120,7 +120,7 @@ pub fn start(view: Entity<Axon>, w: &mut Window, cx: &mut App) {
             .unwrap();
         cx.background_executor().timer(wait(350)).await;
         for key in ["ctrl-end", "ctrl-home"] {
-            cx.update(|w, cx| w.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx))
+            cx.update(|w, cx| w.dispatch_keystroke(smoke::keystroke(key), cx))
                 .unwrap();
             cx.background_executor().timer(wait(350)).await;
             cx.update(|_, cx| {

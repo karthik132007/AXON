@@ -153,11 +153,15 @@ def preflight(ns, names):
 
     rng = random.getstate()
     numpy_rng = np.random.get_state()
-    devices = (
-        list(range(torch.cuda.device_count())) if torch.cuda.is_initialized() else []
-    )
+    if x.device.type == "mps":
+        fork = torch.random.fork_rng(devices=[0], device_type="mps")
+    else:
+        devices = (
+            range(torch.cuda.device_count()) if torch.cuda.is_initialized() else []
+        )
+        fork = torch.random.fork_rng(devices=devices)
     try:
-        with torch.random.fork_rng(devices=devices), torch.enable_grad():
+        with fork, torch.enable_grad():
             network, loss_fn = copy.deepcopy((model, criterion))
             originals = {id(t) for t in (*model.parameters(), *model.buffers())}
             if network is model or any(

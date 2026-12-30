@@ -10,7 +10,8 @@ from pathlib import Path
 
 from jupyter_client.kernelspec import KernelSpecManager
 
-UV = shutil.which("uv")
+# The macOS app passes its own uv so Finder launches need no developer PATH.
+UV = sys.argv[1] if len(sys.argv) > 1 else shutil.which("uv")
 BIN = "Scripts" if os.name == "nt" else "bin"
 PYTHON = "python.exe" if os.name == "nt" else "python"
 BUNDLE = [

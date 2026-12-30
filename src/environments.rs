@@ -52,9 +52,16 @@ impl Manager {
 }
 
 fn operation(root: &Path, request: &V) -> anyhow::Result<V> {
-    let mut child = kernel::python_command(kernel::bridge_python())
+    let mut command = kernel::bridge_command()?;
+    command.args(["-I", "-c", include_str!("../python/environments.py")]);
+    #[cfg(target_os = "macos")]
+    if let Some(contents) = crate::macos::contents() {
+        let uv = contents.join("Helpers/uv");
+        anyhow::ensure!(uv.is_file(), "Missing bundled uv at {}", uv.display());
+        command.arg(uv);
+    }
+    let mut child = command
         .current_dir(root)
-        .args(["-I", "-c", include_str!("../python/environments.py")])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -679,7 +686,7 @@ async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
     #[cfg(windows)]
     let expected_root = dunce::canonicalize(&root).unwrap();
     #[cfg(not(windows))]
-    let expected_root = root.clone();
+    let expected_root = root.canonicalize().unwrap();
     let sample = root.join("training.ipynb");
     fs::write(&sample, include_bytes!("../examples/plots.ipynb")).unwrap();
     cx.update(|w, cx| {

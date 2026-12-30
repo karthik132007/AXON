@@ -1066,7 +1066,9 @@ impl Axon {
         if o.is_null() {
             return area
                 .child(label(
-                    "Select a name in the editor and press Ctrl+I, or choose a live variable.",
+                    ui::shortcut_label(
+                        "Select a name in the editor and press Ctrl+I, or choose a live variable.",
+                    ),
                     palette().sub,
                 ))
                 .child(button(

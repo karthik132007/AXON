@@ -184,6 +184,14 @@ impl Axon {
                     }
                 }
                 Ok(Ok(None)) => {}
+                Ok(Err(error)) if cfg!(target_os = "macos") => {
+                    s.message = format!("Cannot open the macOS file picker • {error}");
+                    cx.notify();
+                }
+                Err(_) if cfg!(target_os = "macos") => {
+                    s.message = "The macOS file picker closed without a response".into();
+                    cx.notify();
+                }
                 _ => s.prompt(
                     if add {
                         "Add folder path"

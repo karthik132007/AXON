@@ -92,8 +92,8 @@ fn pages(query: &str) -> Vec<usize> {
         })
         .collect()
 }
-fn binding_match(name: &str, keys: &str, query: &str) -> bool {
-    let text = format!("{name} {keys}").to_lowercase();
+fn binding_match(name: &str, keys: &'static str, query: &str) -> bool {
+    let text = format!("{name} {keys} {}", shortcut_label(keys)).to_lowercase();
     query.split_whitespace().all(|word| text.contains(word))
 }
 pub struct Preferences {
@@ -133,7 +133,11 @@ fn setting(name: &'static str, detail: &'static str, control: impl IntoElement) 
                 .gap_1()
                 .child(label(name, p.text))
                 .when(!detail.is_empty(), |c| {
-                    c.child(label(detail, p.sub).text_size(px(12.)).line_height(px(18.)))
+                    c.child(
+                        label(shortcut_label(detail), p.sub)
+                            .text_size(px(12.))
+                            .line_height(px(18.)),
+                    )
                 }),
         )
         .child(control)
@@ -398,6 +402,7 @@ impl Axon {
     pub fn settings_key(&mut self, e: &KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
         let key = e.keystroke.key.as_str();
         let m = e.keystroke.modifiers;
+        let shortcut = m.control || m.secondary(cx);
         let prefs = self.prefs.as_mut().unwrap();
         let query = prefs.filter.read(cx).value().to_lowercase();
         let matches = pages(&query);
@@ -408,9 +413,9 @@ impl Axon {
             "escape" => self.finish_settings("OK", w, cx),
             "enter" if prefs.filter.focus_handle(cx).is_focused(w) => self.focus.focus(w, cx),
             "enter" if !matches.is_empty() => self.finish_settings("OK", w, cx),
-            "s" if m.control => self.finish_settings("Apply", w, cx),
-            "f" if m.control => prefs.filter.update(cx, |f, cx| f.focus(w, cx)),
-            "e" if m.control && m.shift => self.focus.focus(w, cx),
+            "s" if shortcut => self.finish_settings("Apply", w, cx),
+            "f" if shortcut => prefs.filter.update(cx, |f, cx| f.focus(w, cx)),
+            "e" if shortcut && m.shift => self.focus.focus(w, cx),
             "down" | "up" if !matches.is_empty() => {
                 let i = matches.iter().position(|i| *i == prefs.page).unwrap_or(0);
                 let n = matches.len();
@@ -756,7 +761,7 @@ impl Axon {
                     )
                     .when(query.is_empty() && !narrow, |d| {
                         d.child(
-                            label("Ctrl F", p.sub)
+                            label(shortcut_label("Ctrl F"), p.sub)
                                 .text_size(px(11.))
                                 .whitespace_nowrap()
                                 .mr_3(),
@@ -954,7 +959,7 @@ impl Axon {
                                 .child(name)
                                 .child(div().flex_1())
                                 .child(
-                                    label(keys, p.text)
+                                    label(shortcut_label(keys), p.text)
                                         .font_family(theme::FONT)
                                         .text_size(px(12.))
                                         .bg(rgb(p.raised))
@@ -1113,6 +1118,8 @@ mod tests {
         assert_eq!(super::pages("line height"), [0]);
         assert_eq!(super::pages("accent lilac"), [0]);
         assert_eq!(super::pages("open folder"), [5]);
+        #[cfg(target_os = "macos")]
+        assert_eq!(super::pages("cmd enter"), [5]);
         assert!(super::pages("xyz123").is_empty());
         assert_eq!(super::pages(""), [0, 1, 2, 3, 4, 5]);
     }

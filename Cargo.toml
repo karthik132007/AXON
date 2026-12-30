@@ -37,6 +37,10 @@ rustix = { version = "1", features = ["fs"] }
 [build-dependencies]
 embed-resource = "3"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSFileManager", "NSURL", "NSError", "NSString"] }
+
 [target.'cfg(windows)'.dependencies]
 dunce = "1.0.5"
 url = "2.5"
@@ -58,4 +62,4 @@ opt-level = 2
 strip = "debuginfo"
 
 [features]
-ui-smoke = []
+ui-smoke = ["rustix/process"]

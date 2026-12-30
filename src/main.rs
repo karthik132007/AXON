@@ -13,6 +13,8 @@ mod kernel;
 mod language;
 mod lens_source;
 mod live;
+#[cfg(target_os = "macos")]
+mod macos;
 mod math;
 #[cfg(feature = "ui-smoke")]
 mod ml_smoke;
@@ -114,6 +116,41 @@ impl Axon {
     fn current(&mut self) -> &mut Tab {
         &mut self.tabs[self.active]
     }
+    fn should_close(&mut self, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.prefs.is_some() {
+            self.dialog = None;
+            self.finish_settings("OK", w, cx);
+            if self.prefs.is_some() {
+                return false;
+            }
+        }
+        if let Some(i) = self.tabs.iter().position(|t| t.dirty || t.saving) {
+            self.active = i;
+            self.prompt(
+                "Close window",
+                vec!["Save", "Discard unsaved changes and exit"]
+                    .into_iter()
+                    .map(String::from)
+                    .collect(),
+                "",
+                w,
+                cx,
+            );
+            false
+        } else if self.dock.has_shells() {
+            self.prompt(
+                "Close window",
+                vec!["Cancel".into(), "End terminal sessions and exit".into()],
+                "",
+                w,
+                cx,
+            );
+            false
+        } else {
+            self.persist();
+            true
+        }
+    }
     fn new(
         dir: PathBuf,
         paths: Vec<PathBuf>,
@@ -164,11 +201,11 @@ impl Axon {
             issues: vec![],
         };
         for path in paths {
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "macos"))]
             let path = match project::files::document_path(path, &this.project.roots) {
                 Ok(path) => path,
                 Err(e) => {
-                    this.message = format!("Cannot expand Windows path • {e}");
+                    this.message = format!("Cannot resolve document path • {e}");
                     continue;
                 }
             };
@@ -188,42 +225,8 @@ impl Axon {
         this.refresh_branch(cx);
         let weak = cx.weak_entity();
         w.on_window_should_close(cx, move |w, cx| {
-            weak.update(cx, |s, cx| {
-                if s.prefs.is_some() {
-                    s.dialog = None;
-                    s.finish_settings("OK", w, cx);
-                    if s.prefs.is_some() {
-                        return false;
-                    }
-                }
-                if let Some(i) = s.tabs.iter().position(|t| t.dirty || t.saving) {
-                    s.active = i;
-                    s.prompt(
-                        "Close window",
-                        vec!["Save", "Discard unsaved changes and exit"]
-                            .into_iter()
-                            .map(String::from)
-                            .collect(),
-                        "",
-                        w,
-                        cx,
-                    );
-                    false
-                } else if s.dock.has_shells() {
-                    s.prompt(
-                        "Close window",
-                        vec!["Cancel".into(), "End terminal sessions and exit".into()],
-                        "",
-                        w,
-                        cx,
-                    );
-                    false
-                } else {
-                    s.persist();
-                    true
-                }
-            })
-            .unwrap_or(true)
+            weak.update(cx, |s, cx| s.should_close(w, cx))
+                .unwrap_or(true)
         });
         cx.spawn(async move |weak, cx| {
             loop {
@@ -244,6 +247,9 @@ impl Axon {
                 let (rss, conflicts) = cx
                     .background_executor()
                     .spawn(async move {
+                        #[cfg(target_os = "macos")]
+                        let rss = macos::resident_kib(pid);
+                        #[cfg(not(target_os = "macos"))]
                         let rss = fs::read_to_string(format!("/proc/{pid}/status"))
                             .ok()
                             .and_then(|s| {
@@ -253,9 +259,8 @@ impl Axon {
                                     .nth(1)?
                                     .parse::<u64>()
                                     .ok()
-                            })
-                            .map(|n| format!("{} MB", n / 1024))
-                            .unwrap_or_default();
+                            });
+                        let rss = rss.map(|n| format!("{} MB", n / 1024)).unwrap_or_default();
                         let conflicts = paths
                             .into_iter()
                             .filter(|(_, p, b, stamp)| {
@@ -328,11 +333,11 @@ impl Axon {
         }
     }
     fn open(&mut self, p: PathBuf, cx: &mut Context<Self>) {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         let p = match project::files::document_path(p, &self.project.roots) {
             Ok(path) => path,
             Err(e) => {
-                self.message = format!("Cannot expand Windows path • {e}");
+                self.message = format!("Cannot resolve document path • {e}");
                 cx.notify();
                 return;
             }
@@ -729,7 +734,15 @@ fn main() {
             }
         })
         .or_else(|| session.roots.iter().find(|p| p.is_dir()).cloned())
-        .unwrap_or_else(|| std::env::current_dir().unwrap());
+        .unwrap_or_else(|| {
+            #[cfg(target_os = "macos")]
+            if macos::contents().is_some()
+                && let Some(home) = std::env::home_dir()
+            {
+                return home;
+            }
+            std::env::current_dir().unwrap()
+        });
     let dir = dir.canonicalize().unwrap_or(dir);
     let mut settings = Settings::load();
 
@@ -742,6 +755,8 @@ fn main() {
         .with_assets(gpui_kit::assets::AllAssets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            #[cfg(target_os = "macos")]
+            macos::install_menu(cx);
             component::Theme::change(component::ThemeMode::Dark, None, cx);
             theme::install(cx);
             if settings.font_family != theme::FONT
@@ -777,6 +792,8 @@ fn main() {
             .detach();
             gpui_kit::open_window(opts, cx, move |w, cx| {
                 if let Ok(seconds) = std::env::var("AXON_SMOKE_SECONDS") {
+                    #[cfg(all(target_os = "macos", feature = "ui-smoke"))]
+                    smoke::draw_while_occluded(w, cx);
                     w.on_next_frame(move |_, _| {
                         eprintln!("First frame callback {:?}", now.elapsed())
                     });

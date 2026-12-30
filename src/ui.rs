@@ -2,6 +2,20 @@ pub(crate) mod preflight;
 use super::*;
 pub use theme::palette;
 
+/// Translate shortcut hints only. Stored keymap entries keep their portable names.
+pub fn shortcut_label(text: &'static str) -> SharedString {
+    // macOS reserves Command-Tab and Command-` for switching apps and windows.
+    if cfg!(target_os = "macos")
+        && text.contains("Ctrl")
+        && !text.starts_with("Ctrl Tab")
+        && text != "Ctrl `"
+    {
+        text.replace("Ctrl", "Cmd").into()
+    } else {
+        text.into()
+    }
+}
+
 /// Keep the original path for filesystem operations and session keys.
 pub fn display_path(path: &Path) -> String {
     #[cfg(windows)]
@@ -1408,7 +1422,7 @@ impl Render for Axon {
                         .border_color(rgb(p.border))
                         .child(div().flex_1())
                         .when(toolbar_width > 700., |r| {
-                            r.child(label("Ctrl Shift P", p.sub).text_size(px(11.)))
+                            r.child(label(shortcut_label("Ctrl Shift P"), p.sub).text_size(px(11.)))
                         }),
                 )
                 .child(
@@ -1729,7 +1743,7 @@ impl Render for Axon {
                     .child(div().flex_1())
                     .child(
                         label(
-                            "Ctrl+Enter   Run     /     Ctrl+Shift+P   Commands",
+                            shortcut_label("Ctrl+Enter   Run     /     Ctrl+Shift+P   Commands"),
                             palette().sub,
                         )
                         .text_size(px(11.)),
@@ -2064,6 +2078,14 @@ impl Render for Axon {
                     s.dock.end_resize()
                 }),
             );
+        #[cfg(target_os = "macos")]
+        {
+            root = root.on_action(cx.listener(|s, _: &crate::macos::Quit, w, cx| {
+                if s.should_close(w, cx) {
+                    w.remove_window();
+                }
+            }));
+        }
         let integrated = titlebar::enabled(w);
         if integrated {
             let blocked = self.dialog.is_some()
