@@ -2,6 +2,12 @@
 
 This local development release runs on the tested Arch Linux desktop. It is suitable for evaluating real notebooks on copies of your files. The complete research IDE described in the brief remains unfinished.
 
+## Two-branch CI and stable releases
+
+- Upstream `dev` pushes and PRs to `dev` or `main` run the platform checks. The stable workflow runs only on upstream `main` pushes and verifies every package before publishing a draft as Latest.
+- Local validation passed 63 Rust tests, 103 Python tests, nine simulated release tests, and a locked release build. The Linux archive and Arch package passed staged payload, dependency, lesson and SHA-256 checks. The release trigger rejected a simulated `dev` push.
+- Workflow YAML and actionlint passed with a targeted exception for GitHub's `concurrency.queue` key, which actionlint 1.7.12 does not recognize. Native hosted validation of these workflow changes and the first stable publication remain open. Administrator ruleset instructions are in [CONTRIBUTING.md](CONTRIBUTING.md#repository-settings).
+
 ## Apple Silicon
 
 Local checks for [#7](https://github.com/karthik132007/AXON/issues/7) on 2026-12-29 used an Apple M2, macOS 27.3, Rust 1.101.0, CPython 3.13.15 and PyTorch 2.16.0.

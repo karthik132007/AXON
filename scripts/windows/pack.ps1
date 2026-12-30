@@ -19,7 +19,12 @@ function Import-SetupTable($name, $columns, $types, $keys, $rows) {
     $lines.Replace(';', [string][char]9).Replace('~',';') | Set-Content -LiteralPath "$work/$name.idt" -Encoding ascii
     try { $db.Import($work, "$name.idt") } catch { throw "Importing $name failed. $_" }
 }
-$version = '0.1.0'
+$metadata = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
+$version = ($metadata.packages | Where-Object name -EQ 'axon').version
+if ($version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' -or
+    [long]$Matches[1] -gt 255 -or [long]$Matches[2] -gt 255 -or [long]$Matches[3] -gt 65535) {
+    throw 'Cargo version must be a stable MAJOR.MINOR.PATCH within Windows Installer limits.'
+}
 $summary = $db.SummaryInformation(20)
 $summary.Property(2) = 'Installation Database'
 $summary.Property(3) = 'AXON'
@@ -97,6 +102,7 @@ try {
     $icon = [Drawing.Icon]::ExtractAssociatedIcon("$stage/bin/axon.exe")
     $stream = [IO.File]::Create("$work/axon.ico")
     try { $icon.Save($stream) } finally { $stream.Dispose(); $icon.Dispose() }
-    & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /win32icon:axon.ico '/out:AXON Setup.exe' '/resource:AXON.msi,app' "/resource:$uv,uv" "/resource:$stage/share/axon/pyproject.toml,project" $source
+    ('[assembly: System.Reflection.AssemblyFileVersion("' + $version + '.0")]') | Set-Content SetupVersion.cs -Encoding ascii
+    & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /win32icon:axon.ico '/out:AXON Setup.exe' '/resource:AXON.msi,app' "/resource:$uv,uv" "/resource:$stage/share/axon/pyproject.toml,project" $source SetupVersion.cs
     Get-FileHash -LiteralPath "$work/AXON Setup.exe" | Format-List -Property @('Path', 'Hash')
 } finally { Pop-Location }

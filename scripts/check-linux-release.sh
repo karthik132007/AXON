@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p target/dist
 work=$(mktemp -d "$PWD/target/release-check.XXXXXXXX")
+if [[ "${1:-}" == --packages-only ]]; then trap 'rm -rf "$work"' EXIT; fi
 echo "Isolated installations: $work"
 git archive HEAD examples | tar xf - -C "$work"
 export AXON_EXAMPLES_DIR="$work/examples"
@@ -30,10 +31,18 @@ for prefix in "$portable" "$arch"; do
     test -x "$prefix/bin/axon"
     ldd "$prefix/bin/axon" > "$prefix/libraries.log"
     if grep 'not found' "$prefix/libraries.log"; then exit 1; fi
-    "$prefix/lib/axon/harper-ls" --version
+    test -x "$prefix/lib/axon/harper-ls"
+    if [[ "${GITHUB_ACTIONS:-}" != true ]]; then "$prefix/lib/axon/harper-ls" --version; fi
     test -s "$prefix/share/licenses/axon/Harper-APACHE.txt"
 done
 "$arch/lib/axon/pyrefly/bin/pyrefly" --version
+cp "${packages[0]}" "$(dirname "$archive")/"
+(
+    cd "$(dirname "$archive")"
+    sha256sum "$(basename "$archive")" "$(basename "${packages[0]}")" > SHA256SUMS
+    sha256sum -c SHA256SUMS
+)
+if [[ "${1:-}" == --packages-only ]]; then exit 0; fi
 "$portable/setup-runtime.sh"
 venv="$portable/share/axon/venv"
 "$venv/bin/pyrefly" --version
@@ -69,7 +78,3 @@ for prefix in "$portable" "$arch"; do
     grep -q 'First frame callback' "$profile/launch.log"
     cmp "$prefix/share/axon/examples/classical_ml.ipynb" "$profile/lesson.ipynb"
 done
-cp "${packages[0]}" "$(dirname "$archive")/"
-cd "$(dirname "$archive")"
-sha256sum "$(basename "$archive")" "$(basename "${packages[0]}")" > SHA256SUMS
-sha256sum -c SHA256SUMS

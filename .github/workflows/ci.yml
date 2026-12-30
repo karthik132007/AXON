@@ -1,22 +1,76 @@
-name: Linux, macOS and Windows checks
-on: [push, pull_request]
+name: AXON checks
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev, main]
+  workflow_call:
+    inputs:
+      upload-packages:
+        type: boolean
+        default: false
+concurrency:
+  group: axon-checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/dev' }}
 permissions:
   contents: read
 jobs:
+  branch-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the upstream dev branch for promotions
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [[ "$GITHUB_HEAD_REF" != dev || "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]]; then
+            echo '::error::Pull requests to main must come from this repository’s dev branch.'
+            exit 1
+          fi
+
   linux:
+    needs: branch-policy
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     env:
       CARGO_BUILD_JOBS: 3
     steps:
       - name: Install build tools in the disposable container
-        run: pacman -Syu --noconfirm --needed git rust clang pkgconf uv libxkbcommon-x11 libxcb wayland fontconfig vulkan-icd-loader openssl
+        run: pacman -Syu --noconfirm --needed git rust clang pkgconf uv libxkbcommon-x11 libxcb wayland fontconfig vulkan-icd-loader openssl python-jupyter-client python-ipykernel python-psutil python-numpy python-jedi
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name == 'push' }}
       - run: ./scripts/setup.sh
       - run: ./scripts/test.sh
-      - run: ./scripts/build.sh
+      - run: .venv/bin/python -m unittest discover -s scripts -p test_release.py
+      - name: Build and verify Linux packages as an unprivileged user
+        run: |
+          useradd --create-home axon-build
+          chown -R axon-build:axon-build "$GITHUB_WORKSPACE" "$HOME/.cargo"
+          export CARGO_HOME="$HOME/.cargo"
+          export HOME=/home/axon-build
+          runuser -u axon-build --preserve-environment -- ./scripts/check-linux-release.sh --packages-only
+      - name: Stage Linux release assets
+        if: inputs.upload-packages
+        run: |
+          mkdir release-assets
+          package=$(awk '$2 ~ /^axon-.*\.pkg\.tar\.zst$/ {print $2}' target/dist/SHA256SUMS)
+          cp target/dist/axon-linux-x86_64.tar.gz release-assets/AXON-linux-x64.tar.gz
+          cp "target/dist/$package" release-assets/AXON-linux-x64.pkg.tar.zst
+      - uses: actions/upload-artifact@v7
+        if: inputs.upload-packages
+        with:
+          name: axon-linux-x64
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
 
   macos:
+    needs: branch-policy
     runs-on: macos-26
     timeout-minutes: 60
     env:
@@ -25,9 +79,14 @@ jobs:
       PYTEST_ADDOPTS: -rs
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name == 'push' }}
       - name: Prepare the pinned Apple Silicon uv tool
         run: |
           ./scripts/setup-macos-uv.sh
@@ -61,18 +120,30 @@ jobs:
         run: ./scripts/check-macos-release.sh ${{ steps.graphics.outputs.headless }}
       - uses: actions/upload-artifact@v7
         with:
-          name: AXON-macos-arm64
-          path: target/dist/AXON-macos-arm64.dmg*
+          name: axon-macos-arm64
+          path: target/dist/AXON-macos-arm64.dmg
           if-no-files-found: error
+          retention-days: 30
+          overwrite: true
 
   windows:
+    needs: branch-policy
     runs-on: windows-latest
     env:
       CARGO_BUILD_JOBS: 3
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name == 'push' }}
+      - run: cargo fmt --all --check
       - run: cargo check --locked --workspace --all-targets --all-features
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Prepare the pinned x64 uv wheel for Setup
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
@@ -112,4 +183,32 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           AXON_RUNNER_ENVIRONMENT: ${{ runner.environment }}
-        run: ./scripts/build-setup.ps1 -CheckInstall
+          UPLOAD_PACKAGES: ${{ inputs.upload-packages }}
+        run: |
+          $options = @{ CheckInstall = $true }
+          if ($env:UPLOAD_PACKAGES -eq 'true') { $options.ReleaseAssets = 'release-assets' }
+          ./scripts/build-setup.ps1 @options
+      - uses: actions/upload-artifact@v7
+        if: inputs.upload-packages
+        with:
+          name: axon-windows-x64
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+
+  required:
+    name: AXON CI
+    if: always()
+    needs: [branch-policy, linux, macos, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all platform checks to pass
+        env:
+          POLICY: ${{ needs.branch-policy.result }}
+          LINUX: ${{ needs.linux.result }}
+          MACOS: ${{ needs.macos.result }}
+          WINDOWS: ${{ needs.windows.result }}
+        run: |
+          printf 'Policy: %s\nLinux: %s\nmacOS: %s\nWindows: %s\n' "$POLICY" "$LINUX" "$MACOS" "$WINDOWS"
+          [[ "$POLICY/$LINUX/$MACOS/$WINDOWS" == success/success/success/success ]]
