@@ -24,6 +24,7 @@ enum Switch {
 }
 
 impl Manager {
+    #[cfg(not(axon_store))]
     pub fn is_busy(&self) -> bool {
         self.busy
     }
@@ -63,6 +64,8 @@ fn operation(root: &Path, request: &V) -> anyhow::Result<V> {
         anyhow::ensure!(uv.is_file(), "Missing bundled uv at {}", uv.display());
         command.arg(uv);
     }
+    #[cfg(axon_store)]
+    command.arg(kernel::store_root().join("lib/axon/uv.exe"));
     let mut child = command
         .current_dir(root)
         .stdin(Stdio::piped())
@@ -284,7 +287,12 @@ impl Axon {
             t.event(json!({"event":"reset"}));
             t.python = exe.clone();
         }
-        self.session.interpreters.insert(root, exe);
+        // An MSIX upgrade moves the packaged interpreter to a new versioned path.
+        if cfg!(axon_store) && Path::new(&exe) == kernel::bridge_python() {
+            self.session.interpreters.remove(&root);
+        } else {
+            self.session.interpreters.insert(root, exe);
+        }
         self.persist();
         self.message = "Python selected for this tab and new project tabs".into();
         self.envs.open = false;

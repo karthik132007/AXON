@@ -11,5 +11,5 @@ To repeat setup after ejecting the image, run this in Terminal
 
     /Applications/AXON.app/Contents/Resources/setup-runtime.sh
 
-This development build is locally signed and has not been notarized by Apple.
+This development build has not been notarized by Apple.
 Gatekeeper may block a downloaded copy. Use a trusted local build for testing.

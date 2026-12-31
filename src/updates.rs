@@ -95,10 +95,13 @@ impl Mode {
 
     fn uses_disk_image(self) -> bool {
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-        if self == Self::MacDiskImage {
-            return true;
+        {
+            self == Self::MacDiskImage
         }
-        false
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        {
+            false
+        }
     }
 
     fn approval(self) -> &'static str {

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from jupyter_client.kernelspec import KernelSpecManager
 
-# The macOS app passes its own uv so Finder launches need no developer PATH.
+# Desktop bundles can supply uv without a developer PATH.
 UV = sys.argv[1] if len(sys.argv) > 1 else shutil.which("uv")
 BIN = "Scripts" if os.name == "nt" else "bin"
 PYTHON = "python.exe" if os.name == "nt" else "python"
@@ -187,16 +187,28 @@ def perform(request):
         path = root / parts[0]
         if use_uv and not UV:
             raise ValueError("uv is unavailable. Try Python venv.")
+        # WindowsApps paths change on every Store update. Never bake one into
+        # a project's pyvenv.cfg. Only explicit creation may fetch a base Python.
+        packaged = os.name == "nt" and len(sys.argv) > 1 and exe == Path(sys.executable)
         path.mkdir(mode=0o700, exist_ok=False)
-        if use_uv:
+        if use_uv or packaged:
+            base = parts[1] if len(parts) > 1 else exe
+            options = []
+            if packaged:
+                options.append("--managed-python")
+                if len(parts) == 1:
+                    base = f"3.{sys.version_info.minor}"
+                if not use_uv:
+                    options.append("--seed")
             run(
                 [
                     UV,
                     "venv",
                     "--no-config",
                     "--no-project",
+                    *options,
                     "--python",
-                    parts[1] if len(parts) > 1 else exe,
+                    base,
                     path,
                 ]
             )

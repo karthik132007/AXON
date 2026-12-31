@@ -1,0 +1,42 @@
+name: Microsoft Store x64 package
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    env:
+      CARGO_BUILD_JOBS: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target/store-build"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Build and verify the Store package and its bundled kernel
+        run: |
+          python -m venv "$env:RUNNER_TEMP/store-builder"
+          & "$env:RUNNER_TEMP/store-builder/Scripts/python.exe" scripts/windows/msix.py
+      - uses: actions/upload-artifact@v7
+        with:
+          # Outside the release workflow's axon-* selection.
+          name: store-msix-x64
+          path: |
+            target/store/*.msix
+            target/store/*.msix.sha256
+            target/store/AppxManifest.xml
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true

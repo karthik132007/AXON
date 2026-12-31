@@ -90,7 +90,7 @@ The chooser check opens two native panels. Press **⌘⇧G** and enter the print
 
 The image and SHA-256 file appear in `target/dist`. Packaging compiles against the tracked examples at HEAD. The release check mounts the image read-only, installs into a temporary home with only system tools on PATH, ejects it and repeats setup. It tests a real IPC kernel, an unchanged notebook after app launch, and a separate GPUI test executable using the installed interpreter and helpers. CI explicitly reports a missing Metal device and uses `--no-metal` to limit the release check to installation and kernel execution. Timed UI smoke builds keep laying out covered windows when AppKit suspends display callbacks.
 
-For distribution outside development, sign nested helpers and then the app with a Developer ID Application identity, hardened runtime and a secure timestamp. Verify the signed payload, sign the disk image, submit it with `xcrun notarytool`, staple the accepted ticket and test the downloaded image on a fresh Mac with Gatekeeper enabled. Follow [Apple’s notarization guidance](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution). CI uses ad-hoc signatures and has no signing credentials.
+Test the downloaded DMG on a fresh Mac with Gatekeeper enabled.
 
 ### Windows x64
 
@@ -129,7 +129,7 @@ gh pr create --repo karthik132007/AXON --base main --head dev --fill
 
 Use `MAJOR.MINOR.PATCH` with no suffix. Increment the major for breaking stable changes, the minor for compatible features, and the patch for compatible fixes. The Windows MSI format limits these components to 255, 255 and 65535 respectively. Update the version only for a release. Wait for `AXON CI` on the promotion PR, then choose **Create a merge commit**. Keep `dev` after merging.
 
-Merging an upstream `dev` pull request into `main` triggers **Stable release**. Direct pushes and unmerged PRs skip publication. The workflow checks the Cargo version against Git tags and GitHub Releases. An already published current version skips packaging. Downgrades and conflicting tags fail. A new version reruns platform validation at the exact merged commit, then publishes a draft as Latest only after verifying the complete asset set and each SHA-256 on GitHub. GitHub generates the release notes and Actions creates the commit-bound `vMAJOR.MINOR.PATCH` tag. No PAT or signing secrets are currently required. The Windows Setup executable is unsigned and Apple Silicon uses the existing ad-hoc signatures. CI cannot exercise native UI on a macOS runner without Metal. The DMG and installer retain their experimental platform status.
+Merging an upstream `dev` pull request into `main` triggers **Stable release**. Direct pushes and unmerged PRs skip publication. The workflow checks the Cargo version against Git tags and GitHub Releases. An already published current version skips packaging. Downgrades and conflicting tags fail. A new version reruns platform validation at the exact merged commit, then publishes a draft as Latest only after verifying the complete asset set and each SHA-256 on GitHub. GitHub generates the release notes and Actions creates the commit-bound `vMAJOR.MINOR.PATCH` tag. Windows Setup is unsigned. CI cannot exercise native UI on a macOS runner without Metal. The DMG and installer retain their experimental platform status.
 
 The latest release exposes these fixed filenames under `https://github.com/karthik132007/AXON/releases/latest/download/`.
 

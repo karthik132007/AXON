@@ -34,7 +34,7 @@ The tested interpreter is CPython 3.13. The bridge uses jupyter_client and the s
 
 The experimental arm64 build targets macOS 15 or newer and needs a Metal display. Intel Macs have no tested runtime or disk image. See the [test record](PROGRESS.md#apple-silicon) for the hardware and versions exercised.
 
-The development DMG contains an ad-hoc signed app. Apple has not notarized it. Gatekeeper may block downloaded copies. For a local build, follow the [macOS build instructions](CONTRIBUTING.md#macos).
+Apple has not notarized the development DMG. Gatekeeper may block downloaded copies. For a local build, follow the [macOS build instructions](CONTRIBUTING.md#macos).
 
 1. Open `AXON-macos-arm64.dmg` and drag **AXON.app** to **Applications**.
 2. Double-click **Setup AXON.command** on the mounted image. Wait for **AXON is ready** before ejecting. Setup needs internet access. The app includes uv and Harper, so installing the image requires neither Rust nor Homebrew.
@@ -46,6 +46,8 @@ Setup installs CPython 3.13 and a private Jupyter bridge with PyTorch and Pyrefl
 Use the interpreter picker to create or select a project environment with `ipykernel`. Package changes target that separate environment. The bundled runtime supports CPU execution. For [PyTorch on Metal](https://developer.apple.com/metal/pytorch/), check `torch.backends.mps.is_available()` and move both the model and its tensors to `"mps"` before using Pre-flight or Lens. Git features require Git on your Mac.
 
 ## Windows x64
+
+The Microsoft Store edition of **Axon IDE** includes its own Python 3.13 interpreter, Jupyter kernel and CPU PyTorch. Open a notebook in a writable project directory. Select **Python environment** to use an existing environment or create a new one. Creating a project environment can download Python and packages. The Store manages AXON updates, so this edition omits **Check for updates**. See the [MSIX build and test procedure](docs/microsoft-store.md).
 
 For a source build, install Git for Windows, PowerShell 7.3 or later, uv, stable Rust for x64 MSVC, the Visual Studio C++ build tools and the Windows SDK. From the repository root in PowerShell, run
 

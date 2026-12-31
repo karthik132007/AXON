@@ -65,4 +65,5 @@ opt-level = 2
 strip = "debuginfo"
 
 [features]
+microsoft-store = []
 ui-smoke = ["rustix/process"]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the Apple Silicon development image. Developer ID signing is a release step.
+# Build the Apple Silicon development image.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ "$(uname -s)-$(uname -m)" != Darwin-arm64 ||
@@ -45,11 +45,6 @@ cp target/tools/uv-{APACHE,MIT}.txt "$res/licenses/"
 
 swift packaging/macos/icon.swift assets/axon.svg "$work/AXON.iconset"
 iconutil -c icns "$work/AXON.iconset" -o "$res/AXON.icns"
-for tool in "$contents"/Helpers/*; do
-    codesign --force --timestamp=none --sign - "$tool"
-done
-codesign --force --timestamp=none --sign - "$app"
-codesign --verify --deep --strict "$app"
 ln -s /Applications "$work/image/Applications"
 cp packaging/macos/Install.txt "$work/image/"
 install -m755 "packaging/macos/Setup AXON.command" "$work/image/"

@@ -168,7 +168,7 @@ def publish(directory, version, number, sha):
             "--generate-notes",
             "--notes",
             "[Installation and updates](https://www.roviumlabs.me/axon/download)\n\n"
-            "Windows Setup is unsigned. The Apple Silicon DMG uses ad-hoc signing without notarization.",
+            "Windows Setup is unsigned. The Apple Silicon DMG is not notarized.",
         )
         # The release list may briefly lag behind a successful draft creation.
         for delay in (0, 2, 5, 10):

@@ -4,6 +4,12 @@ A checked task describes a delivered path. Remaining work under each phase inclu
 
 **Beta release gates** are clean-machine installation, sustained recovery testing and a green Windows packaging and picker run. See [the latest checks](PROGRESS.md#beta-preparation--2026-12-29).
 
+## Microsoft Store
+
+- [x] Build a dedicated x64 MSIX, package the offline kernel, remove custom updates and verify the package contents. See the [candidate results](PROGRESS.md#microsoft-store-x64-candidate).
+- [ ] Run the MSVC workflow and [installed Windows checks](docs/microsoft-store.md) on a clean x64 desktop. Verify file activation, project environments, ConPTY, updates and uninstall.
+- [ ] Save a passing WACK report and confirm Partner Center accepts the identity, version and full-trust explanation before manual release.
+
 ## Desktop updates
 
 - [x] Check GitHub for stable releases, verify package size and SHA-256, and require an explicit install choice.
@@ -113,13 +119,13 @@ A checked task describes a delivered path. Remaining work under each phase inclu
 
 - [x] Test 1,200-cell files, measure first frame and idle resource use separately, bound queues and snapshots and evict untouched editors.
 - [x] Build and exercise a native release, ship examples, local installer, Linux archive tooling, desktop files, an Arch packaging recipe and CI definition.
-- [x] Add Apple Silicon CI and an ad-hoc signed app and DMG with per-user Python setup, clean tracked examples and a temporary-home installation test.
+- [x] Add Apple Silicon CI and an app and DMG with per-user Python setup, clean tracked examples and a temporary-home installation test.
 - [x] Add `dev` CI and a versioned stable workflow that verifies Linux, Windows and Apple Silicon packages before publishing a GitHub Release.
 - [x] Package the x64 AppImage and require it alongside Windows Setup and the Apple Silicon DMG for a merged upstream `dev` release PR.
 - [ ] Test AppImage mounting and host library compatibility on a clean non-Arch Linux desktop.
 - [ ] Verify promotion cancellation on GitHub and confirm macOS workspace search and short-viewport scrolling on Metal.
 - [ ] Apply the repository rulesets and verify the first stable release from a successful `dev` to `main` promotion.
-- [ ] Test the downloaded image on a clean Mac at the minimum supported version. Sign with Developer ID, notarize and verify Gatekeeper, upgrades and removal.
+- [ ] Test the downloaded image on a clean Mac at the minimum supported version. Verify Gatekeeper, upgrades and removal.
 - [x] Rebuild both Linux packages with clean tracked lessons. Check eight examples, Harper, Pyrefly, real kernels and application startup with isolated profiles using `scripts/check-linux-release.sh`.
 - [ ] Repeat on a clean Arch desktop with ordinary online dependency resolution and package-manager ownership checks.
 - [x] Defer Harper during notebook browsing and keep Pyrefly warm, handle closed Pyrefly output pipes and measure scroll callback intervals. See [local performance](PROGRESS.md#local-performance-check--2026-12-29).
