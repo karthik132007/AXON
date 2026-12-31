@@ -14,6 +14,10 @@ concurrency:
 
 jobs:
   version:
+    # Supersede only the merged PR's checks. The release keeps its own queue.
+    concurrency:
+      group: axon-checks-pull_request-refs/pull/${{ github.event.pull_request.number }}/merge
+      cancel-in-progress: true
     if: >-
       github.repository == 'karthik132007/AXON' &&
       github.event.pull_request.merged == true &&

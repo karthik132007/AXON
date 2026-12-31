@@ -8,6 +8,29 @@ pub fn start(view: Entity<Axon>, w: &mut Window, cx: &mut App) {
         .detach();
 }
 
+// Workspace searches are debounced and finish on a background worker.
+async fn wait_for_results(view: &Entity<Axon>, cx: &mut AsyncWindowContext, query: &str) {
+    for _ in 0..100 {
+        cx.background_executor()
+            .timer(Duration::from_millis(50))
+            .await;
+        if cx
+            .update(|_, cx| {
+                view.read(cx).dialog.as_ref().is_some_and(|d| {
+                    d.field.read(cx).value().as_ref() == query
+                        && d.search
+                            .as_ref()
+                            .is_some_and(|search| !search.results.is_empty())
+                })
+            })
+            .unwrap()
+        {
+            return;
+        }
+    }
+    panic!("Timed out waiting for search results for {query:?}");
+}
+
 async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
     if std::env::var_os("AXON_SETTINGS_REOPEN").is_some() {
         cx.background_executor()
@@ -210,7 +233,7 @@ async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
         .unwrap();
         cx.background_executor().timer(wait(120)).await;
     }
-    cx.background_executor().timer(wait(450)).await;
+    wait_for_results(&view, cx, "bgrm").await;
     cx.update(|w, cx| {
         assert_eq!(
             view.read(cx)
@@ -232,7 +255,7 @@ async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
         }
     })
     .unwrap();
-    cx.background_executor().timer(wait(450)).await;
+    wait_for_results(&view, cx, "softmax").await;
     cx.update(|w, cx| {
         view.update(cx, |s, cx| {
             let d = s.dialog.as_ref().unwrap();
@@ -269,7 +292,7 @@ async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
         }
     })
     .unwrap();
-    cx.background_executor().timer(wait(300)).await;
+    wait_for_results(&view, cx, "torch").await;
     cx.update(|w, cx| {
         let d = view.read(cx).dialog.as_ref().unwrap();
         assert_eq!(d.search.as_ref().unwrap().results.len(), 3);
@@ -280,7 +303,7 @@ async fn exercise(view: Entity<Axon>, cx: &mut AsyncWindowContext) {
         key("ctrl-f", w, cx);
     })
     .unwrap();
-    cx.background_executor().timer(wait(350)).await;
+    wait_for_results(&view, cx, "torch").await;
     cx.update(|w, cx| {
         let d = view.read(cx).dialog.as_ref().unwrap();
         assert_eq!(d.search.as_ref().unwrap().results.len(), 3);

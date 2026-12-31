@@ -4,6 +4,9 @@ This local development release runs on the tested Arch Linux desktop. It is suit
 
 ## Two-branch CI and stable releases
 
+- The first v0.1.0 release attempt stopped at macOS workspace search. A parallel check also expected an offscreen cell editor on a 497-pixel viewport. The smoke tests now wait for search results and scroll the next cell into view. Linux project, settings reopen and scroll tests passed locally, including 497- and 682-pixel viewports. Hosted retesting is pending.
+- A promotion PR cancels a running push check for its head SHA. Release planning cancels that PR’s checks before rebuilding the merged commit in a separate concurrency group.
+
 - Upstream `dev` pushes and PRs to `dev` or `main` run the platform checks. The stable workflow checks the exact merge commit of an upstream `dev` PR merged into `main`. A new Cargo version requires the Windows installer and ZIP, Apple Silicon DMG, Linux AppImage, tarball and Arch package before publication as Latest.
 - The locked Linux release build, 66 Rust tests (one ignored), 103 Python tests and 10 simulated release tests passed. All three Linux packages passed SHA-256 verification. The 38,238,712-byte x64 AppImage extracted with a matching payload and displayed its first frame in extract-and-run mode on Arch Linux. The temporary notebook remained unchanged. This host lacks /dev/fuse, so mounted launch remains unverified.
 - Workflow YAML and actionlint passed with a targeted exception for GitHub's `concurrency.queue` key, which actionlint 1.7.12 does not recognize. Native hosted validation of these workflow changes and the first stable publication remain open. Administrator ruleset instructions are in [CONTRIBUTING.md](CONTRIBUTING.md#repository-settings).

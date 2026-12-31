@@ -112,6 +112,7 @@ A checked task describes a delivered path. Remaining work under each phase inclu
 - [x] Add `dev` CI and a versioned stable workflow that verifies Linux, Windows and Apple Silicon packages before publishing a GitHub Release.
 - [x] Package the x64 AppImage and require it alongside Windows Setup and the Apple Silicon DMG for a merged upstream `dev` release PR.
 - [ ] Test AppImage mounting and host library compatibility on a clean non-Arch Linux desktop.
+- [ ] Verify promotion cancellation on GitHub and confirm macOS workspace search and short-viewport scrolling on Metal.
 - [ ] Apply the repository rulesets and verify the first stable release from a successful `dev` to `main` promotion.
 - [ ] Test the downloaded image on a clean Mac at the minimum supported version. Sign with Developer ID, notarize and verify Gatekeeper, upgrades and removal.
 - [x] Rebuild both Linux packages with clean tracked lessons. Check eight examples, Harper, Pyrefly, real kernels and application startup with isolated profiles using `scripts/check-linux-release.sh`.
