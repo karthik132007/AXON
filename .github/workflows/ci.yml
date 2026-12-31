@@ -47,7 +47,7 @@ jobs:
       CARGO_BUILD_JOBS: 3
     steps:
       - name: Install build tools in the disposable container
-        run: pacman -Syu --noconfirm --needed squashfs-tools git rust clang pkgconf uv libxkbcommon-x11 libxcb wayland fontconfig vulkan-icd-loader openssl python-jupyter-client python-ipykernel python-psutil python-numpy python-jedi
+        run: pacman -Syu --noconfirm --needed gcc-libs squashfs-tools git rust clang pkgconf uv libxkbcommon-x11 libxcb wayland fontconfig vulkan-icd-loader openssl python-jupyter-client python-ipykernel python-psutil python-numpy python-jedi
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
