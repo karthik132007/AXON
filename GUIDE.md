@@ -71,7 +71,9 @@ $env:PATH = "$PWD\target\axon-builder\Scripts;$env:PATH"
 ./scripts/build-setup.ps1
 ```
 
-Start a trusted build of Setup as a regular user. **Install** downloads Python and dependencies for your account under `%LOCALAPPDATA%\AXON`. Windows requests administrator approval for the application in Program Files and the selected shortcuts. Each account needs its own runtime. Uninstalling from Windows Settings leaves user environments, notebooks and recovery data in place.
+Start a trusted build of Setup as a regular user. For a smaller download, clear **Include PyTorch (CPU)**. The notebook kernel, plots and scikit-learn are still included. PyTorch notebooks need a Python environment with PyTorch installed.
+
+**Install** downloads Python and dependencies for your account under `%LOCALAPPDATA%\AXON`. Windows requests administrator approval for the application in Program Files and the selected shortcuts. Setup runs the embedded MSI silently. Each account needs its own runtime. Uninstalling from Windows Settings leaves user environments, notebooks and recovery data in place.
 
 Run `bash -o igncr scripts/test.sh` in Git Bash and `./scripts/smoke-chooser.ps1` in PowerShell on an interactive desktop. Native Windows installation, upgrades and removal still need verification. Explorer's **Move to Trash** requires Linux's `gio` and has no Windows Recycle Bin integration yet.
 

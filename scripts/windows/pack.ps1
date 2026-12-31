@@ -5,7 +5,9 @@ $PSNativeCommandUseErrorActionPreference = $true
 $stage = (Resolve-Path -LiteralPath $Stage).Path
 $source = (Resolve-Path -LiteralPath (Join-Path (Split-Path $PSCommandPath) 'Setup.cs')).Path
 $work = (New-Item -ItemType Directory -Path (Join-Path (Split-Path $stage) "setup-$([guid]::NewGuid())")).FullName
-$uv = (Get-Command uv.exe -CommandType Application).Source
+# Resolve the same first PATH entry as a normal invocation. A user may also
+# have a different, system-wide uv after the pinned builder environment.
+$uv = (Get-Command uv.exe -CommandType Application -TotalCount 1).Source
 # Pin the uv 0.9.30 win_amd64 Python wheel executable and ship its notices.
 if ((Get-FileHash -LiteralPath $uv).Hash -ne '4ABABEEF840290AE27E56C41A45813189497BF8AB20AC56BB44160A0BDDBAC17') {
     throw 'This builder requires the reviewed uv 0.9.30 x64 Windows wheel executable.'

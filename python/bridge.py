@@ -28,6 +28,11 @@ OUTPUTS = {
     "clear_output",
 }
 MIME = "application/vnd.axon+json"
+KERNEL_READY_TIMEOUT = 60
+
+
+class KernelStartupTimeout(TimeoutError):
+    """The kernel process stayed alive but never completed the handshake."""
 
 
 def emit(event, **fields):
@@ -222,8 +227,35 @@ class Bridge:
         )
         self.client = self.km.client()
         self.client.start_channels()
-        self.client.wait_for_ready(timeout=25)
+        self.wait_for_kernel()
         emit("ready", pid=getattr(self.km.provisioner, "pid", None))
+
+    def wait_for_kernel(self):
+        # Keep one kernel and one set of channels throughout a slow cold start.
+        # Short waits let the bridge handle interrupt, restart and UI disconnect.
+        assert self.client is not None and self.km is not None
+        deadline = time.monotonic() + KERNEL_READY_TIMEOUT
+        while True:
+            self.signal(starting=True)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise KernelStartupTimeout(
+                    f"Python kernel did not respond within {KERNEL_READY_TIMEOUT} seconds. "
+                    "No cell ran. Check the selected environment and try again."
+                )
+            try:
+                self.client.wait_for_ready(timeout=min(2, remaining))
+            except RuntimeError as exc:
+                # jupyter-client 8 uses RuntimeError for both a poll timeout
+                # and a dead kernel. Only retry the readiness timeout.
+                if (
+                    not str(exc).startswith("Kernel didn't respond")
+                    or not self.km.is_alive()
+                ):
+                    raise
+            else:
+                self.signal(starting=True)
+                return
 
     def close(self):
         km, client, directory = self.km, self.client, self.directory
@@ -242,7 +274,7 @@ class Bridge:
                 if directory is not None:
                     directory.cleanup()
 
-    def signal(self):
+    def signal(self, *, starting=False):
         if self.dead.is_set() and (self.live is None or self.waiting_input):
             raise SystemExit
         while not self.signals.empty():
@@ -256,7 +288,7 @@ class Bridge:
                     self.work.get_nowait()
                 self.cancel = True
                 self.waiting_input = False
-                if m["cmd"] == "restart":
+                if starting or m["cmd"] == "restart":
                     raise InterruptedError
                 if self.km:
                     self.km.interrupt_kernel()
@@ -692,6 +724,9 @@ class Bridge:
                 except InterruptedError:
                     self.close()
                     emit("reset")
+                except KernelStartupTimeout as exc:
+                    self.close()
+                    emit("crash", message=str(exc))
                 except ValueError as exc:
                     emit("warning", message=str(exc))
                 except Exception as exc:

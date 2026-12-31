@@ -2,6 +2,18 @@
 
 This local development release runs on the tested Arch Linux desktop. It is suitable for evaluating real notebooks on copies of your files. The complete research IDE described in the brief remains unfinished.
 
+## Windows setup on 2026-12-30
+
+- Built an unsigned x64 setup wizard with optional CPU PyTorch. Rendered all three pages and verified the embedded MSI, uv and project metadata against the previous local build from `eb85146`.
+- On the existing Windows runtime, module discovery took 0.23 seconds and importing the full stack took 8.50 seconds in one comparison. Discovery does not test native DLL loading. Total installation time remains unmeasured.
+- The restricted terminal returned Windows Installer error 1601 on uninstall. A clean installation, elevation, shortcut checks, notebook execution and uninstall with the revised wizard remain unverified.
+
+## Kernel startup on 2026-12-30
+
+- The bridge now waits up to 60 seconds for one live kernel. Interrupt and restart cancel a pending launch. A timeout reports that no cell ran.
+- On Windows, a real kernel with a deliberate 27-second delay reported ready at 42.68 seconds. Two cells ran once each, returning 1 and 42 with history enabled. The separate selected-environment test passed its cell assertions but failed during teardown with Windows status `0xC0000008`. The delayed probe also exited abnormally after cleanup returned.
+- Six startup regression cases and the Git history test passed. A simulated request after timeout reached ready on a fresh kernel. The locked Windows release built in 2m 07s and contains the updated bridge. Simulated slow starts passed for Windows TCP and the shared Linux/macOS IPC path. Native Linux and macOS reruns remain outstanding.
+
 ## Apple Silicon
 
 Local checks for [#7](https://github.com/karthik132007/AXON/issues/7) on 2026-12-29 used an Apple M2, macOS 27.3, Rust 1.101.0, CPython 3.13.15 and PyTorch 2.16.0.

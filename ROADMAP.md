@@ -18,6 +18,7 @@ A checked task describes a delivered path. Remaining work under each phase inclu
 - [x] Add a multi-root explorer, native file and folder choosers, project and tab shortcuts, recursive expansion, safe file operations, workspace search and text editing.
 - [x] Integrate the Windows caption into the workspace toolbar with native window hit testing and preserve the controls in Zen and dialogs.
 - [x] Port local kernels, interpreter discovery, background tools, terminal sessions and project paths to Windows x64. Add portable ZIP and MSI setup scripts.
+- [ ] Test both Windows setup options on a clean desktop. Measure download and installation times, check the single wizard and elevation prompt, run a notebook and verify uninstall preserves user data.
 - [ ] Confirm the bounded picker test prints `AXON CHOOSER PASS` on `windows-latest` and packaging starts in the same job (#6).
 - [ ] Verify Pyrefly discovery in a base Windows Python installation and confirm that completions resume after a stalled helper exits.
 - [ ] Run the integrated Windows CI job and test Setup on a clean Windows desktop. Verify per-user runtime setup, shortcuts, elevation, upgrades and removal. Sign Windows release builds.
@@ -46,6 +47,8 @@ A checked task describes a delivered path. Remaining work under each phase inclu
 - [x] Add high-resolution Matplotlib and Seaborn, Ember and editor palettes, native zoom, pan, cursor coordinates, gallery and PNG export.
 - [ ] Add point snapping, vector and widget viewers, environment lockfile controls, explicit cancellation and dependency conflict previews.
 - [x] Integrate Python environment selection, queues, standard Jupyter outputs, stream handling, stdin, plots, kernel lifecycle and crash recovery.
+- [x] Keep slow kernel startup cancellable and retry readiness on the same live process before submitting a cell.
+- [ ] Repeat the delayed startup check on native Linux and macOS and investigate Windows bridge exit status `0xC0000008` after cleanup.
 - [x] Size cells to the editor pane and displayed lines. Check vertical scrolling, wrapping after resize and keyboard navigation in tall cells.
 - [x] Prepare Markdown on open, reuse parsed previews and cache rendered equations. Exercise real pointer events, typing, undo and preview with notebook copies.
 - [x] Align inline math with prose, center display equations, and render full-size display fractions and distinct matrix delimiters.

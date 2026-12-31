@@ -6,9 +6,90 @@ import sys
 import threading
 from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import Mock, call
 
 import psutil
 import pytest
+
+
+@pytest.fixture
+def starting_bridge(monkeypatch):
+    module = runpy.run_path(str(Path(__file__).parents[1] / "bridge.py"))
+    bridge = module["Bridge"]()
+    manager = Mock()
+    manager.is_alive.return_value = True
+    client = manager.client.return_value
+    namespace = bridge.start.__globals__
+    monkeypatch.setitem(namespace, "KernelManager", Mock(return_value=manager))
+    monkeypatch.setitem(namespace, "emit", Mock())
+    # Simulate a cold start without sleeping or changing the process-wide clock.
+    clock = Mock()
+    clock.monotonic.return_value = 0
+    monkeypatch.setitem(namespace, "time", clock)
+
+    def slow_kernel(timeout):
+        clock.monotonic.return_value += timeout
+        if clock.monotonic.return_value < 30:
+            raise RuntimeError(f"Kernel didn't respond in {timeout} seconds")
+
+    client.wait_for_ready.side_effect = slow_kernel
+    yield bridge, manager, client, clock.monotonic, namespace["emit"]
+    bridge.close()
+
+
+def test_slow_start_keeps_the_same_kernel(starting_bridge):
+    bridge, manager, client, clock, emit = starting_bridge
+    bridge.start(sys.executable)
+    bridge.start(sys.executable)
+    assert clock() >= 30
+    manager.start_kernel.assert_called_once()
+    client.start_channels.assert_called_once()
+    client.execute.assert_not_called()
+    assert emit.call_args_list == [
+        call("starting"),
+        call("ready", pid=manager.provisioner.pid),
+    ]
+
+
+def test_startup_deadline(starting_bridge):
+    bridge, manager, client, clock, emit = starting_bridge
+    client.wait_for_ready.side_effect = RuntimeError(
+        "Kernel didn't respond in 2 seconds"
+    )
+    clock.side_effect = [0, 59.5, 60]
+    bridge.read = lambda: None
+    bridge.work.put({"cmd": "run", "key": "x", "python": sys.executable})
+    emit.side_effect = lambda event, **kw: (
+        bridge.dead.set() if event == "crash" else None
+    )
+    bridge.run()
+    client.wait_for_ready.assert_called_once_with(timeout=0.5)
+    client.execute.assert_not_called()
+    client.stop_channels.assert_called_once()
+    manager.shutdown_kernel.assert_called_once_with(now=True)
+    assert bridge.km is None and bridge.client is None
+    assert "No cell ran" in emit.call_args.kwargs["message"]
+
+
+@pytest.mark.parametrize("alive", [False, True])
+def test_startup_failure_is_not_retried(starting_bridge, alive):
+    bridge, manager, client, _, _ = starting_bridge
+    manager.is_alive.return_value = alive
+    message = "Channel failed" if alive else "Kernel didn't respond in 2 seconds"
+    client.wait_for_ready.side_effect = RuntimeError(message)
+    with pytest.raises(RuntimeError, match=message):
+        bridge.start(sys.executable)
+    client.wait_for_ready.assert_called_once()
+
+
+@pytest.mark.parametrize("cmd", ["restart", "interrupt"])
+def test_cancel_during_startup(starting_bridge, cmd):
+    bridge, _, client, _, emit = starting_bridge
+    client.wait_for_ready.side_effect = lambda timeout: bridge.signals.put({"cmd": cmd})
+    with pytest.raises(InterruptedError):
+        bridge.start(sys.executable)
+    client.execute.assert_not_called()
+    emit.assert_called_once_with("starting")
 
 
 def test_git_revision_isolates_bridge_stdio(monkeypatch):
@@ -35,7 +116,8 @@ def test_git_revision_isolates_bridge_stdio(monkeypatch):
 def bridge_timeout(process):
     # Windows select() cannot wait on pipes. Leave the reader on this thread
     # so tests can also close stdout partway through a tracked cell.
-    timer = threading.Timer(40, process.kill)
+    # Allow the 60-second kernel readiness deadline to report its own error.
+    timer = threading.Timer(75, process.kill)
     timer.start()
     try:
         yield

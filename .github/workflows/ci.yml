@@ -106,10 +106,40 @@ jobs:
             exit 1
           fi
       - name: Check native Windows file and folder pickers
+        id: picker
         timeout-minutes: 3
         run: ./scripts/smoke-chooser.ps1
       - name: Build and test the portable archive and unsigned Windows installer
+        id: package
         if: ${{ !cancelled() }}
         env:
           AXON_RUNNER_ENVIRONMENT: ${{ runner.environment }}
-        run: ./scripts/build-setup.ps1 -CheckInstall
+          PICKER_RESULT: ${{ steps.picker.outcome }}
+        run: |
+          $out = 'target/dist/windows-review'
+          ./scripts/build-setup.ps1 -CheckInstall -OutputDirectory $out
+          $commit = git rev-parse HEAD
+          $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          @(
+            'Unsigned AXON Windows x64 test candidate'
+            "Commit $commit"
+            "Workflow $run"
+            "Windows $([Environment]::OSVersion.Version) $env:PROCESSOR_ARCHITECTURE"
+            "Native file and folder pickers $env:PICKER_RESULT"
+            'Portable runtime and MSI install, repair and uninstall checks passed.'
+            'Interactive Setup and clean-desktop verification are separate manual checks.'
+          ) | Set-Content -LiteralPath "$out/BUILD.txt" -Encoding utf8
+          Get-Content "$out/BUILD.txt", "$out/SHA256SUMS" |
+            ForEach-Object { "    $_" } | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+      - name: Upload Windows x64 test candidate
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: AXON-windows-x64-${{ github.sha }}
+          path: |
+            target/dist/windows-review/AXON Setup.exe
+            target/dist/windows-review/axon-windows-x86_64.zip
+            target/dist/windows-review/SHA256SUMS
+            target/dist/windows-review/BUILD.txt
+          if-no-files-found: error
+          compression-level: 0
