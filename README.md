@@ -16,9 +16,7 @@ AXON is in early development. Linux is the primary platform. [Apple Silicon macO
 
 Get platform packages and checksums from [GitHub Releases](https://github.com/karthik132007/AXON/releases). For source development and pull requests, use `dev` and follow the [contribution guide](CONTRIBUTING.md).
 
-## Code signing policy
-
-Windows builds are currently unsigned. Read the [code signing policy](https://www.roviumlabs.me/axon/code-signing-policy) and [update instructions](GUIDE.md#updating-axon) before installing.
+Windows builds are unsigned. See the [update instructions](GUIDE.md#updating-axon) before installing.
 
 ## Getting started
 
