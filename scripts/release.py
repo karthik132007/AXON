@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import tomllib
 from pathlib import Path
 
@@ -166,10 +167,20 @@ def publish(directory, version, number, sha):
             f"AXON {tag}",
             "--generate-notes",
             "--notes",
+            "[Installation and updates](https://www.roviumlabs.me/axon/download) · "
+            "[Code signing policy](https://www.roviumlabs.me/axon/code-signing-policy)\n\n"
             "Windows Setup is unsigned. The Apple Silicon DMG uses ad-hoc signing without notarization.",
         )
-        eligible, draft, _ = release_state(version, number, sha)
-        if not eligible or draft is None:
+        # The release list may briefly lag behind a successful draft creation.
+        for delay in (0, 2, 5, 10):
+            if delay:
+                time.sleep(delay)
+            eligible, draft, _ = release_state(version, number, sha)
+            if not eligible:
+                raise ValueError(f"{tag} changed during draft creation.")
+            if draft is not None:
+                break
+        else:
             raise ValueError(f"Could not verify the new draft for {tag}.")
     gh("release", "upload", tag, "--repo", REPOSITORY, "--clobber", *map(str, files))
     verify_uploaded(draft["id"], files)

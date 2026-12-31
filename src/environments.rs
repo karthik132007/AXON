@@ -24,6 +24,9 @@ enum Switch {
 }
 
 impl Manager {
+    pub fn is_busy(&self) -> bool {
+        self.busy
+    }
     fn switch_state(&self, tab: &Tab, root: &Path) -> Switch {
         if root != self.root {
             return Switch::Blocked("The active project changed. Reopen Python environments.");

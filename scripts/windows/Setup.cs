@@ -3,7 +3,9 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -16,6 +18,9 @@ sealed class Setup : Form {
     static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AXON");
     static readonly string Runtime = Path.Combine(Home, "runtime-313");
     static readonly string App = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"AXON\bin\axon.exe");
+    const string ProductCode = "{BA2644E4-F551-4675-95C6-9226EF75294C}";
+    static bool updating;
+    static int updateResult = 1;
     readonly CheckBox start, desktop;
     readonly Button install;
     readonly Label status;
@@ -23,9 +28,10 @@ sealed class Setup : Form {
     bool busy, done;
 
     [STAThread]
-    static void Main(string[] args) {
+    static int Main(string[] args) {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        updating = args.Length == 1 && args[0] == "--update";
         using (var form = new Setup()) {
 #if PREVIEW
             if (args.Length == 2 && args[0] == "--preview") {
@@ -37,11 +43,28 @@ sealed class Setup : Form {
                     form.DrawToBitmap(image, new Rectangle(Point.Empty, form.Size));
                     image.Save(args[1], System.Drawing.Imaging.ImageFormat.Png);
                 }
-                return;
+                return 0;
             }
 #endif
             Application.Run(form);
         }
+        return updating ? updateResult : 0;
+    }
+
+    [DllImport("msi.dll", CharSet = CharSet.Unicode)]
+    static extern uint MsiGetProductInfo(string productCode, string property, StringBuilder value, ref uint size);
+
+    static void VerifyUpgrade() {
+        var buffer = new StringBuilder(64);
+        uint size = (uint)buffer.Capacity;
+        Version installed, candidate;
+        var fileVersion = FileVersionInfo.GetVersionInfo(Assembly.GetExecutingAssembly().Location).FileVersion;
+        if (MsiGetProductInfo(ProductCode, "VersionString", buffer, ref size) != 0 ||
+            !Version.TryParse(buffer.ToString(), out installed) || !Version.TryParse(fileVersion, out candidate))
+            throw new Exception("Windows Installer could not verify the installed AXON version.");
+        var productVersion = new Version(candidate.Major, candidate.Minor, candidate.Build);
+        if (productVersion.CompareTo(installed) <= 0)
+            throw new Exception("Windows Setup requires an update newer than the installed AXON version.");
     }
 
     Label Line(string text, int x, int y, int width, int height, float size, Color color, bool bold = false) {
@@ -86,6 +109,11 @@ sealed class Setup : Form {
         Controls.Add(install);
         AcceptButton = install;
         FormClosing += (sender, e) => { if (busy && e.CloseReason == CloseReason.UserClosing) e.Cancel = true; };
+        if (updating) {
+            start.Checked = File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "AXON.lnk"));
+            desktop.Checked = File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), "AXON.lnk"));
+            Shown += Install;
+        }
     }
 
     static string Quote(string value) { return "\"" + value + "\""; }
@@ -121,6 +149,7 @@ sealed class Setup : Form {
     void Provision(bool menu, bool desk) {
         if (new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator))
             throw new Exception("Start Setup normally. Windows will ask for elevation only for the app files.");
+        if (updating) VerifyUpgrade();
         string work = Path.Combine(Path.GetTempPath(), "AXON-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(work);
         string uv = Path.Combine(work, "uv.exe"), project = Path.Combine(work, "pyproject.toml"), msi = Path.Combine(work, "AXON.msi");
@@ -145,7 +174,8 @@ sealed class Setup : Form {
             Run(python, "-I -c \"import ipykernel, jupyter_client, matplotlib, numpy, scipy, sklearn, torch, win32api\"", work);
             Step(5, "Installing AXON. Approve the Windows prompt to continue.");
             Run(Path.Combine(Environment.SystemDirectory, "msiexec.exe"), "/i " + Quote(msi) +
-                " /qb /norestart AXONSTART=" + (menu ? "1" : "0") + " AXONDESKTOP=" + (desk ? "1" : "0"), work);
+                " /qb /norestart AXONSTART=" + (menu ? "1" : "0") + " AXONDESKTOP=" + (desk ? "1" : "0") +
+                (updating ? " REINSTALL=ALL REINSTALLMODE=vamus" : ""), work);
             if (!File.Exists(App)) throw new Exception("Windows Installer did not create " + App);
         } finally {
             foreach (string file in new[] {uv, project, msi}) File.Delete(file);
@@ -166,6 +196,12 @@ sealed class Setup : Form {
             install.Text = "Installing…";
             status.Text = "Preparing setup…";
             await Task.Run(() => Provision(menu, desk));
+            if (updating) {
+                updateResult = 0;
+                busy = false;
+                Close();
+                return;
+            }
             done = true;
             progress.Value = 6;
             status.Text = "AXON is ready. To pin it, right-click its running taskbar icon.";

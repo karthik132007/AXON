@@ -114,10 +114,15 @@ class StableReleaseTest(unittest.TestCase):
     def test_remote_digest_failure_keeps_release_draft(self):
         self.check_publication(invalid_digest=True)
 
+    def test_delayed_draft_visibility_does_not_create_twice(self):
+        with patch.object(release.time, "sleep") as sleep:
+            self.check_publication(invalid_digest=False, delayed=True)
+            sleep.assert_called_once_with(2)
+
     def test_publication_requires_verified_remote_assets(self):
         self.check_publication(invalid_digest=False)
 
-    def check_publication(self, *, invalid_digest):
+    def check_publication(self, *, invalid_digest, delayed=False):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
             files = self.make_assets(directory)
@@ -137,7 +142,7 @@ class StableReleaseTest(unittest.TestCase):
             states = (
                 [state, state]
                 if invalid_digest
-                else [(True, None, False), state, state]
+                else [(True, None, False)] * (2 if delayed else 1) + [state, state]
             )
             with (
                 patch.object(release, "release_state", side_effect=states),

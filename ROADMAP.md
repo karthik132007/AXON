@@ -4,6 +4,11 @@ A checked task describes a delivered path. Remaining work under each phase inclu
 
 **Beta release gates** are clean-machine installation, sustained recovery testing and a green Windows packaging and picker run. See [the latest checks](PROGRESS.md#beta-preparation--2026-12-29).
 
+## Desktop updates
+
+- [x] Check GitHub for stable releases, verify package size and SHA-256, and require an explicit install choice.
+- [ ] Exercise upgrades between published versions on Windows, macOS and Linux, including recovery after an interrupted update.
+
 ## 0–1 · Native foundation
 
 - [x] Pin upstream GPUI through GPUI Kit, compile on Arch, verify IPC, dispatch and native windows.

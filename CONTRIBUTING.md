@@ -108,7 +108,7 @@ cargo test --locked --workspace
 cargo build --release --locked
 ```
 
-Run Bash-based desktop smokes with Git Bash and a native display. Run `./scripts/smoke-chooser.ps1` from PowerShell for the Windows picker. The standalone Setup build additionally needs the reviewed x64 uv wheel pinned in [ci.yml](.github/workflows/ci.yml). Only the disposable GitHub-hosted runner runs `./scripts/build-setup.ps1 -CheckInstall`, which installs, repairs and removes a machine-wide MSI. When switching released installer versions, uninstall the existing AXON installer first. In-place upgrades across versions still need validation.
+Run Bash-based desktop smokes with Git Bash and a native display. Run `./scripts/smoke-chooser.ps1` from PowerShell for the Windows picker. The standalone Setup build additionally needs the reviewed x64 uv wheel pinned in [ci.yml](.github/workflows/ci.yml). Only the disposable GitHub-hosted runner runs `./scripts/build-setup.ps1 -CheckInstall`, which installs, repairs and removes a machine-wide MSI. AXON’s in-app updater invokes Setup in upgrade mode. Native end-to-end MSI upgrades still need validation.
 
 ## Maintainer releases
 

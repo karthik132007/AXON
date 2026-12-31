@@ -1,6 +1,11 @@
-# AXON 0.1.0 development report
+# AXON 0.2.0 development report
 
 This local development release runs on the tested Arch Linux desktop. It is suitable for evaluating real notebooks on copies of your files. The complete research IDE described in the brief remains unfinished.
+
+## 0.2.0 update checks
+
+- Local Linux validation passed the locked release build, strict Clippy, 66 Rust tests (one ignored) and 11 release tests. Updater tests cover stable version ordering, asset origin, SHA-256 and file size. The release tests cover a delayed draft appearing after creation.
+- A Windows upgrade from an earlier updater-enabled version, macOS disk image replacement and Arch package authorization still need end-to-end testing. Windows v0.2.0 is unsigned.
 
 ## Two-branch CI and stable releases
 

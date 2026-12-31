@@ -1,6 +1,6 @@
 # AXON user guide
 
-[Linux](#linux) · [macOS](#macos-on-apple-silicon) · [Windows](#windows-x64) · [Lens](#using-lens) · [Plots](#matplotlib-and-seaborn) · [Projects](#projects-and-files) · [Editor](#editor) · [Terminal](#integrated-terminal) · [Recovery](#environments-and-recovery)
+[Linux](#linux) · [macOS](#macos-on-apple-silicon) · [Windows](#windows-x64) · [Updates](#updating-axon) · [Lens](#using-lens) · [Plots](#matplotlib-and-seaborn) · [Projects](#projects-and-files) · [Editor](#editor) · [Terminal](#integrated-terminal) · [Recovery](#environments-and-recovery)
 
 ## Linux
 
@@ -74,6 +74,20 @@ $env:PATH = "$PWD\target\axon-builder\Scripts;$env:PATH"
 Start a trusted build of Setup as a regular user. **Install** downloads Python and dependencies for your account under `%LOCALAPPDATA%\AXON`. Windows requests administrator approval for the application in Program Files and the selected shortcuts. Each account needs its own runtime. Uninstalling from Windows Settings leaves user environments, notebooks and recovery data in place.
 
 Run `bash -o igncr scripts/test.sh` in Git Bash and `./scripts/smoke-chooser.ps1` in PowerShell on an interactive desktop. Native Windows installation, upgrades and removal still need verification. Explorer's **Move to Trash** requires Linux's `gio` and has no Windows Recycle Bin integration yet.
+
+## Updating AXON
+
+Starting with 0.2.0, supported installations check the official GitHub Releases feed after startup and periodically while open. You can also choose **Check for updates** from the command palette. AXON offers a newer stable version and verifies the platform download against the SHA-256 reported by GitHub after you accept.
+
+- On Arch Linux, **Install** uses `pacman` through the system’s authorization prompt. A graphical Polkit agent is needed for that prompt.
+- In a writable Linux or Windows portable bundle, or a Linux install under your home directory, **Install** replaces the AXON executable in place. Your notebooks, settings, bundled helpers and installed Python environment stay in place. Use a fresh bundle when a release calls for changes to those supporting files.
+- A Windows system installation opens AXON Setup in upgrade mode. Windows can ask for approval before applying the MSI.
+- On Apple Silicon, **Open installer** opens the verified DMG. Quit AXON, replace the app through Finder, and reopen it. macOS applies its usual security checks.
+- AppImages, source builds and installations without a compatible update asset can open the GitHub release page from the update dialog.
+
+If you installed 0.1.0 with Windows Setup, uninstall it from Windows Settings before running the new installer. Version 0.1.0 has no built-in updater.
+
+Save edits, finish active work and close integrated terminals before restarting. If a download finishes while work is active, AXON keeps it ready and lets you resume through **Check for updates**. After an in-app installation, AXON reopens saved files, and kernels start offline.
 
 ## Explore scikit-learn and NumPy
 

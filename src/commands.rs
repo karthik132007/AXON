@@ -31,6 +31,7 @@ pub const COMMANDS: &[&str] = &[
     "Close all tabs",
     "Save all",
     "Recent",
+    "Check for updates",
     "Save",
     "Save As",
     "Recover",
@@ -1024,6 +1025,10 @@ impl Axon {
         self.active = active;
     }
     pub fn action(&mut self, cmd: &str, w: &mut Window, cx: &mut Context<Self>) {
+        if cmd == "Check for updates" {
+            self.check_for_updates(true, w, cx);
+            return;
+        }
         let t = self.tab();
         let i = t.current;
         let n = t.book.cells.len();
