@@ -13,7 +13,11 @@ from pathlib import Path
 REPOSITORY = "karthik132007/AXON"
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 PACKAGES = {
-    "axon-linux-x64": ("AXON-linux-x64.tar.gz", "AXON-linux-x64.pkg.tar.zst"),
+    "axon-linux-x64": (
+        "AXON-linux-x64.AppImage",
+        "AXON-linux-x64.tar.gz",
+        "AXON-linux-x64.pkg.tar.zst",
+    ),
     "axon-macos-arm64": ("AXON-macos-arm64.dmg",),
     "axon-windows-x64": ("AXON-windows-x64-setup.exe", "AXON-windows-x64.zip"),
 }
@@ -189,6 +193,18 @@ def publish(directory, version, number, sha):
     print(result["html_url"])
 
 
+def is_promotion(event, sha):
+    pr = event["pull_request"]
+    return (
+        event["action"] == "closed"
+        and pr["merged"] is True
+        and pr["base"]["ref"] == "main"
+        and pr["head"]["ref"] == "dev"
+        and pr["head"]["repo"]["full_name"] == REPOSITORY
+        and pr["merge_commit_sha"] == sha
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -206,11 +222,14 @@ def main():
         os.getenv("GITHUB_REPOSITORY"),
         os.getenv("GITHUB_REF"),
         os.getenv("GITHUB_EVENT_NAME"),
-    ) != (REPOSITORY, "refs/heads/main", "push"):
+    ) != (REPOSITORY, "refs/heads/main", "pull_request"):
         raise ValueError(
-            "Release decisions require a push to AXON's upstream main branch."
+            "Release decisions require a merged pull request to upstream main."
         )
     sha = os.environ["GITHUB_SHA"]
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+    if not is_promotion(event, sha):
+        raise ValueError("Expected the exact upstream dev to main merge commit.")
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if head != sha or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("The release checkout does not match the workflow commit.")

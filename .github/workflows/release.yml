@@ -1,6 +1,7 @@
 name: Stable release
 on:
-  push:
+  pull_request:
+    types: [closed]
     branches: [main]
 
 permissions:
@@ -13,7 +14,11 @@ concurrency:
 
 jobs:
   version:
-    if: github.repository == 'karthik132007/AXON'
+    if: >-
+      github.repository == 'karthik132007/AXON' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'dev'
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.plan.outputs.publish }}

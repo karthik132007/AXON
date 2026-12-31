@@ -4,8 +4,8 @@ This local development release runs on the tested Arch Linux desktop. It is suit
 
 ## Two-branch CI and stable releases
 
-- Upstream `dev` pushes and PRs to `dev` or `main` run the platform checks. The stable workflow runs only on upstream `main` pushes and verifies every package before publishing a draft as Latest.
-- Local validation passed 63 Rust tests, 103 Python tests, nine simulated release tests, and a locked release build. The Linux archive and Arch package passed staged payload, dependency, lesson and SHA-256 checks. The release trigger rejected a simulated `dev` push.
+- Upstream `dev` pushes and PRs to `dev` or `main` run the platform checks. The stable workflow checks the exact merge commit of an upstream `dev` PR merged into `main`. A new Cargo version requires the Windows installer and ZIP, Apple Silicon DMG, Linux AppImage, tarball and Arch package before publication as Latest.
+- The locked Linux release build, 66 Rust tests (one ignored), 103 Python tests and 10 simulated release tests passed. All three Linux packages passed SHA-256 verification. The 38,238,712-byte x64 AppImage extracted with a matching payload and displayed its first frame in extract-and-run mode on Arch Linux. The temporary notebook remained unchanged. This host lacks /dev/fuse, so mounted launch remains unverified.
 - Workflow YAML and actionlint passed with a targeted exception for GitHub's `concurrency.queue` key, which actionlint 1.7.12 does not recognize. Native hosted validation of these workflow changes and the first stable publication remain open. Administrator ruleset instructions are in [CONTRIBUTING.md](CONTRIBUTING.md#repository-settings).
 
 ## Apple Silicon

@@ -11,7 +11,7 @@ on:
         default: false
 concurrency:
   group: axon-checks-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/dev' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:
@@ -36,7 +36,7 @@ jobs:
       CARGO_BUILD_JOBS: 3
     steps:
       - name: Install build tools in the disposable container
-        run: pacman -Syu --noconfirm --needed git rust clang pkgconf uv libxkbcommon-x11 libxcb wayland fontconfig vulkan-icd-loader openssl python-jupyter-client python-ipykernel python-psutil python-numpy python-jedi
+        run: pacman -Syu --noconfirm --needed squashfs-tools git rust clang pkgconf uv libxkbcommon-x11 libxcb wayland fontconfig vulkan-icd-loader openssl python-jupyter-client python-ipykernel python-psutil python-numpy python-jedi
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -58,6 +58,7 @@ jobs:
         run: |
           mkdir release-assets
           package=$(awk '$2 ~ /^axon-.*\.pkg\.tar\.zst$/ {print $2}' target/dist/SHA256SUMS)
+          cp target/dist/AXON-linux-x64.AppImage release-assets/
           cp target/dist/axon-linux-x86_64.tar.gz release-assets/AXON-linux-x64.tar.gz
           cp "target/dist/$package" release-assets/AXON-linux-x64.pkg.tar.zst
       - uses: actions/upload-artifact@v7

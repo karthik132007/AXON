@@ -13,6 +13,7 @@ for name in plots classical_ml; do
     cmp "examples/$name.ipynb" "$AXON_EXAMPLES_DIR/$name.ipynb"
 done
 ./scripts/bundle.sh
+./scripts/bundle-appimage.sh
 export PKGDEST="$work/packages" BUILDDIR="$work/build"
 mkdir -p "$PKGDEST" "$BUILDDIR" "$work/arch"
 (cd packaging/arch && AXON_PREBUILT=1 makepkg)
@@ -39,7 +40,7 @@ done
 cp "${packages[0]}" "$(dirname "$archive")/"
 (
     cd "$(dirname "$archive")"
-    sha256sum "$(basename "$archive")" "$(basename "${packages[0]}")" > SHA256SUMS
+    sha256sum AXON-linux-x64.AppImage "$(basename "$archive")" "$(basename "${packages[0]}")" > SHA256SUMS
     sha256sum -c SHA256SUMS
 )
 if [[ "${1:-}" == --packages-only ]]; then exit 0; fi

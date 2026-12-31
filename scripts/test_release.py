@@ -27,6 +27,27 @@ class StableReleaseTest(unittest.TestCase):
         with patch.object(release, "pages", side_effect=[releases, tags]):
             return release.release_state(self.version, self.number, self.sha)
 
+    def test_only_upstream_dev_merge_can_publish(self):
+        head = {"ref": "dev", "repo": {"full_name": release.REPOSITORY}}
+        pr = {
+            "merged": True,
+            "merge_commit_sha": self.sha,
+            "head": head,
+            "base": {"ref": "main"},
+        }
+        event = {"action": "closed", "pull_request": pr}
+        self.assertTrue(release.is_promotion(event, self.sha))
+        for change in (
+            {"merged": False},
+            {"merge_commit_sha": "b" * 40},
+            {"head": dict(head, ref="feature")},
+            {"head": dict(head, repo={"full_name": "fork/AXON"})},
+            {"base": {"ref": "dev"}},
+        ):
+            with self.subTest(change=change):
+                other = dict(event, pull_request=pr | change)
+                self.assertFalse(release.is_promotion(other, self.sha))
+
     def test_new_version_can_publish(self):
         self.assertEqual(
             self.check_release_state([], [{"name": "v0.1.25"}]), (True, None, False)
@@ -85,8 +106,8 @@ class StableReleaseTest(unittest.TestCase):
     def test_missing_package_blocks_preparation(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
-            files = self.make_assets(directory)
-            files[0].unlink()
+            self.make_assets(directory)
+            (directory / "axon-linux-x64" / "AXON-linux-x64.AppImage").unlink()
             with self.assertRaisesRegex(ValueError, "Unexpected package files"):
                 release.package_files(directory)
 
