@@ -91,17 +91,9 @@ pub fn start(view: Entity<Axon>, w: &mut Window, cx: &mut App) {
         })
         .unwrap();
         cx.background_executor().timer(wait(320)).await;
-        cx.update(|_, cx| {
+        cx.update(|w, cx| {
             let s = view.read(cx);
             let t = s.tab();
-            if t.path.is_none() {
-                assert!(s.motion.previews > 0, "wheel skipped preview rendering");
-                assert!(
-                    s.motion.settle.is_none(),
-                    "editors did not return after scrolling"
-                );
-                assert!(t.editors.contains_key(&t.book.cells[1].key));
-            }
             assert!(s.pyrefly.requested(), "Pyrefly should start on open");
             assert!(s.harper_status().is_none());
             assert!(s.shape_target.is_some());
@@ -113,6 +105,43 @@ pub fn start(view: Entity<Axon>, w: &mut Window, cx: &mut App) {
             );
             assert_eq!(t.list.logical_scroll_top().offset_in_item, px(405.));
             assert_eq!(editor.scroll_offset().y, px(0.));
+            // On shorter displays the 42-line cell still fills the viewport.
+            // Bring the next row into view before expecting a live editor.
+            if t.path.is_none() {
+                let first = t.list.bounds_for_item(0).unwrap();
+                let extra = first.bottom() + px(90.) - t.list.viewport_bounds().bottom();
+                if extra > px(0.) {
+                    wheel(&view, w, cx, ScrollDelta::Pixels(point(px(0.), -extra)));
+                }
+            }
+        })
+        .unwrap();
+        for _ in 0..100 {
+            cx.background_executor().timer(wait(50)).await;
+            if cx
+                .update(|_, cx| {
+                    let s = view.read(cx);
+                    let t = s.tab();
+                    t.path.is_some()
+                        || (s.motion.settle.is_none()
+                            && t.editors.contains_key(&t.book.cells[1].key))
+                })
+                .unwrap()
+            {
+                break;
+            }
+        }
+        cx.update(|_, cx| {
+            let s = view.read(cx);
+            let t = s.tab();
+            if t.path.is_none() {
+                assert!(s.motion.previews > 0, "wheel skipped preview rendering");
+                assert!(
+                    s.motion.settle.is_none(),
+                    "editors did not return after scrolling"
+                );
+                assert!(t.editors.contains_key(&t.book.cells[1].key));
+            }
         })
         .unwrap();
         cx.background_executor().timer(wait(500)).await;
