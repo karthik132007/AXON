@@ -35,6 +35,8 @@ mod theme;
 mod titlebar;
 mod training;
 mod ui;
+#[cfg(not(axon_store))]
+mod updates;
 use axon_notebook::{Book, Cell, atomic, lines};
 use gpui_kit::{
     component::input::{Editor, EditorState, Input, InputEvent, InputState},
@@ -98,6 +100,8 @@ struct Axon {
     shape_target: Option<(Entity<EditorState>, u64, String)>,
     harper: harper::Harper,
     issues: Vec<V>,
+    #[cfg(not(axon_store))]
+    updates: updates::Updater,
 }
 fn default_python(s: &Settings) -> String {
     if !s.python.is_empty() {
@@ -199,6 +203,8 @@ impl Axon {
             shape_target: None,
             harper: Default::default(),
             issues: vec![],
+            #[cfg(not(axon_store))]
+            updates: Default::default(),
         };
         for path in paths {
             #[cfg(any(windows, target_os = "macos"))]
@@ -711,6 +717,10 @@ fn scroll_test(
     });
 }
 fn main() {
+    #[cfg(not(axon_store))]
+    if updates::handle_worker() {
+        return;
+    }
     let now = Instant::now();
     tracing_subscriber::fmt()
         .with_max_level(tracing::Level::ERROR)
@@ -735,6 +745,11 @@ fn main() {
         })
         .or_else(|| session.roots.iter().find(|p| p.is_dir()).cloned())
         .unwrap_or_else(|| {
+            // Start menu activation may inherit WindowsApps or System32.
+            #[cfg(axon_store)]
+            if let Some(home) = std::env::home_dir() {
+                return home;
+            }
             #[cfg(target_os = "macos")]
             if macos::contents().is_some()
                 && let Some(home) = std::env::home_dir()
@@ -808,6 +823,8 @@ fn main() {
                 }
                 cx.activate(true);
                 let view = cx.new(|cx| Axon::new(dir, paths, settings, session, w, cx));
+                #[cfg(not(axon_store))]
+                view.update(cx, |s, cx| s.start_update_checks(w, cx));
                 if std::env::var_os("AXON_PROFILE_SCROLL").is_some() {
                     let total = std::env::var("AXON_SCROLL_FRAMES")
                         .ok()

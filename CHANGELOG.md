@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Use **Check for updates** in Commands to look for a newer stable release. Supported installations also check GitHub in the background.
+- AXON verifies the size and SHA-256 digest before opening an installer or replacing the portable executable. Installation requires your approval. Save changes and close active terminals before restarting.
+- Download this release manually if you use 0.1.0. On Windows, uninstall the old Setup installation in Settings before running the new installer. Your notebooks and Python environments stay on disk.
+- Windows builds remain unsigned.
+
 ## 0.1.0 · eighth local build
 
 - Fixed Code and Markdown insertion below the final cell. Both buttons focus the new cell immediately.

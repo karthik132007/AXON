@@ -1,6 +1,22 @@
-# AXON 0.1.0 development report
+# AXON 0.2.0 development report
 
 This local development release runs on the tested Arch Linux desktop. It is suitable for evaluating real notebooks on copies of your files. The complete research IDE described in the brief remains unfinished.
+
+## Microsoft Store x64 candidate
+
+- Built the AXON 0.2.0 Store variant on Linux for x86_64-pc-windows-gnu. Microsoft's schema-validating MSIX SDK packed and unpacked version 1.2.0.0 with the expected family `RoviumLabs.AxonIDE_nagnsjdg51w06`. The unsigned file was 329,838,971 bytes. All 21,150 files matched, including eight notebooks from HEAD. All 32,961 SHA-256 blocks passed verification. The local candidate's SHA-256 is `b268ebcfdc25976f0716466cb3ce71a147c84a6f9cf66e94054efa666a6cf427`.
+- The CPU PyTorch 2.16 wheel referenced a missing runtime DLL. The pinned 2.10.0+cpu payload passed a Visual C++ import check against Desktop 14.0.33321.0. With those framework DLLs available under Wine, the Windows runtime smoke passed uv environment creation, interpreter write guards, Pyrefly and Ruff probes, a real Jupyter kernel, CPU backward, cmd child output and a temporary notebook round trip. The kernel reported unencrypted local loopback TCP.
+- Linux passed the locked release build, strict Clippy, 66 Rust tests (one ignored), 103 Python tests including plain and instrumented gradients, 11 release tests and edit, project, chooser, terminal and plots smoke checks. The Store workflow passed actionlint.
+- Wine could not resolve GPUI fonts and its Windows SDK MakeAppx probe stopped at unimplemented Windows APIs. Native MSVC CI, installed activation, shell and file handling under package identity, upgrade, uninstall, WACK and Partner Center validation remain pending. See the [manual procedure](docs/microsoft-store.md). No submission or publication was attempted.
+
+## GitHub Actions
+
+[PR #17](https://github.com/karthik132007/AXON/pull/17) passed Linux and Windows in [run 52988155506](https://github.com/karthik132007/AXON/actions/runs/52988155506). Apple Silicon Clippy rejected a redundant boolean in the disk image updater. An isolated check with that branch enabled reproduced the error before the fix and passed both mode assertions afterward. Local strict Clippy, 66 Rust tests (one ignored), 11 release tests and macOS shell syntax checks passed. The release pipeline now uses the tested ZIP and Setup directly and omits explicit code signing on both platforms. Hosted validation of the changes and a fresh Mac launch remain pending.
+
+## 0.2.0 update checks
+
+- Local Linux validation passed the locked release build, strict Clippy, 66 Rust tests (one ignored) and 11 release tests. Updater tests cover stable version ordering, asset origin, SHA-256 and file size. The release tests cover a delayed draft appearing after creation.
+- A Windows upgrade from an earlier updater-enabled version, macOS disk image replacement and Arch package authorization still need end-to-end testing. Windows v0.2.0 is unsigned.
 
 ## Two-branch CI and stable releases
 
@@ -21,12 +37,12 @@ Local checks for [#7](https://github.com/karthik132007/AXON/issues/7) on 2026-12
 - All 11 desktop smoke scripts passed, including 14 notebook stages, 10 ML stages, live detach and reopen, two plot exports, Pyrefly, Harper, Git, zsh splits, recovery, editing, scrolling and settings. When macOS stopped presenting covered windows, timed smoke builds drove GPUI layout offscreen. A separate visible native picker test chose a temporary folder and its README and logged `AXON CHOOSER PASS`. Explorer moved a generated file to Finder Trash without gio.
 - A repeat run exposed stale Pre-flight dropdown coordinates in the smoke driver. With the last menu delay reduced to 1 ms for diagnosis, the old driver clicked 42 pixels above the IDs entry. After refreshing layout before measuring click targets, all 17 accelerated picker cycles and the remaining notebook stages passed.
 - In a clean checkout, a custom zsh alias replaced `ls` and the test PATH lacked a global `python` command. With a temporary `ZDOTDIR` and the checkout's virtual environment on PATH, three consecutive zsh split-pane checks passed. This setup applies only to the macOS test.
-- The ad-hoc signed disk image mounted read-only. A fresh temporary home with a system-only PATH installed the packaged runtime, repeated setup after eject and ran a real IPC kernel. The release app drew its first frame and left the example unchanged. A separate test build exercised notebook execution and project uv environments using the installed interpreter and helpers. The installer uses verified uv 0.12.21 after an older uv release repeatedly timed out fetching Python.
+- The disk image mounted read-only. A fresh temporary home with a system-only PATH installed the packaged runtime, repeated setup after eject and ran a real IPC kernel. The release app drew its first frame and left the example unchanged. A separate test build exercised notebook execution and project uv environments using the installed interpreter and helpers. The installer uses verified uv 0.12.21 after an older uv release repeatedly timed out fetching Python.
 - Before setup, the installed app now points to `Setup AXON.command` instead of showing a generic Pyrefly error. Opening a two-cell test notebook created no runtime and ran no cells. After setup, Shift-Return, Command-Return and Command-S in the release app produced an MPS gradient of 6 for x² at x = 3 and a second result of 42. Reopening in another profile displayed both results offline. The notebook bytes and execution marker were unchanged on reopen.
 - The editor test reproduced a missing close prompt on Command-Q. Quit now uses the window-close checks, and Escape keeps the unsaved edit. A separate 1.05-second delay in a disposable checkout reproduced a stale Markdown read seen in Windows CI. Waiting for the save to complete passed twice with the delay and three times at normal speed.
 - The Intel target passed a locked all-target, all-feature Rust cross-check and linked an x86_64 Mach-O executable. With macOS 15 and Python 3.13, uv resolved wheels for the notebook dependencies and Pyrefly, but found no Intel wheel for Lens's `torch>=2.5`. The same Lens resolution passed on arm64. No Intel executable was run.
 - In two Windows checks, both picker submissions completed but stderr stayed open after AXON exited. Both jobs reported a surviving Harper process during cleanup. Opening the same README on macOS started Harper with default settings. Setting `harper = false` prevented startup. Only the Windows picker test now sets this in its temporary profile. The separate writing test still exercises Harper.
-- Outstanding checks include a fresh physical Mac, Developer ID signing, notarization and Gatekeeper installation. An isolated home on the development Mac does not test those conditions.
+- Outstanding checks include a fresh physical Mac and Gatekeeper installation. An isolated home on the development Mac does not test those conditions.
 
 ## Beta preparation · 2026-12-29
 

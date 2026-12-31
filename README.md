@@ -16,6 +16,8 @@ AXON is in early development. Linux is the primary platform. [Apple Silicon macO
 
 Get platform packages and checksums from [GitHub Releases](https://github.com/karthik132007/AXON/releases). For source development and pull requests, use `dev` and follow the [contribution guide](CONTRIBUTING.md).
 
+Windows builds are unsigned. See the [update instructions](GUIDE.md#updating-axon) before installing.
+
 ## Getting started
 
 On Linux, install Rust, uv and the [native dependencies](GUIDE.md#arch-linux-prerequisites). Run these commands from the repository root.

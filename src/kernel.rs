@@ -42,6 +42,21 @@ pub fn python_command(program: impl AsRef<std::ffi::OsStr>) -> Command {
     command
 }
 
+#[cfg(axon_store)]
+pub fn store_root() -> PathBuf {
+    let exe = std::env::current_exe().expect("AXON Store executable");
+    exe.parent()
+        .and_then(Path::parent)
+        .expect("AXON package root")
+        .to_owned()
+}
+
+#[cfg(axon_store)]
+pub fn bridge_python() -> PathBuf {
+    store_root().join("python/python.exe")
+}
+
+#[cfg(not(axon_store))]
 pub fn bridge_python() -> PathBuf {
     if let Some(path) = std::env::var_os("AXON_PYTHON") {
         return path.into();
@@ -129,7 +144,9 @@ pub fn worker(dir: &Path, tx: Sender<V>, rx: Receiver<V>) -> Result<()> {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
-        .context(if cfg!(windows) {
+        .context(if cfg!(axon_store) {
+            "Repair Axon IDE in Windows Settings to restore its packaged Python runtime"
+        } else if cfg!(windows) {
             "Run AXON Setup.exe, Setup AXON.cmd or scripts/setup-windows.ps1, or set AXON_PYTHON"
         } else if cfg!(target_os = "macos") {
             "Run AXON.app/Contents/Resources/setup-runtime.sh or scripts/setup.sh, or set AXON_PYTHON"

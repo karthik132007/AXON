@@ -1,6 +1,6 @@
 # AXON user guide
 
-[Linux](#linux) · [macOS](#macos-on-apple-silicon) · [Windows](#windows-x64) · [Lens](#using-lens) · [Plots](#matplotlib-and-seaborn) · [Projects](#projects-and-files) · [Editor](#editor) · [Terminal](#integrated-terminal) · [Recovery](#environments-and-recovery)
+[Linux](#linux) · [macOS](#macos-on-apple-silicon) · [Windows](#windows-x64) · [Updates](#updating-axon) · [Lens](#using-lens) · [Plots](#matplotlib-and-seaborn) · [Projects](#projects-and-files) · [Editor](#editor) · [Terminal](#integrated-terminal) · [Recovery](#environments-and-recovery)
 
 ## Linux
 
@@ -34,7 +34,7 @@ The tested interpreter is CPython 3.13. The bridge uses jupyter_client and the s
 
 The experimental arm64 build targets macOS 15 or newer and needs a Metal display. Intel Macs have no tested runtime or disk image. See the [test record](PROGRESS.md#apple-silicon) for the hardware and versions exercised.
 
-The development DMG contains an ad-hoc signed app. Apple has not notarized it. Gatekeeper may block downloaded copies. For a local build, follow the [macOS build instructions](CONTRIBUTING.md#macos).
+Apple has not notarized the development DMG. Gatekeeper may block downloaded copies. For a local build, follow the [macOS build instructions](CONTRIBUTING.md#macos).
 
 1. Open `AXON-macos-arm64.dmg` and drag **AXON.app** to **Applications**.
 2. Double-click **Setup AXON.command** on the mounted image. Wait for **AXON is ready** before ejecting. Setup needs internet access. The app includes uv and Harper, so installing the image requires neither Rust nor Homebrew.
@@ -46,6 +46,8 @@ Setup installs CPython 3.13 and a private Jupyter bridge with PyTorch and Pyrefl
 Use the interpreter picker to create or select a project environment with `ipykernel`. Package changes target that separate environment. The bundled runtime supports CPU execution. For [PyTorch on Metal](https://developer.apple.com/metal/pytorch/), check `torch.backends.mps.is_available()` and move both the model and its tensors to `"mps"` before using Pre-flight or Lens. Git features require Git on your Mac.
 
 ## Windows x64
+
+The Microsoft Store edition of **Axon IDE** includes its own Python 3.13 interpreter, Jupyter kernel and CPU PyTorch. Open a notebook in a writable project directory. Select **Python environment** to use an existing environment or create a new one. Creating a project environment can download Python and packages. The Store manages AXON updates, so this edition omits **Check for updates**. See the [MSIX build and test procedure](docs/microsoft-store.md).
 
 For a source build, install Git for Windows, PowerShell 7.3 or later, uv, stable Rust for x64 MSVC, the Visual Studio C++ build tools and the Windows SDK. From the repository root in PowerShell, run
 
@@ -74,6 +76,20 @@ $env:PATH = "$PWD\target\axon-builder\Scripts;$env:PATH"
 Start a trusted build of Setup as a regular user. **Install** downloads Python and dependencies for your account under `%LOCALAPPDATA%\AXON`. Windows requests administrator approval for the application in Program Files and the selected shortcuts. Each account needs its own runtime. Uninstalling from Windows Settings leaves user environments, notebooks and recovery data in place.
 
 Run `bash -o igncr scripts/test.sh` in Git Bash and `./scripts/smoke-chooser.ps1` in PowerShell on an interactive desktop. Native Windows installation, upgrades and removal still need verification. Explorer's **Move to Trash** requires Linux's `gio` and has no Windows Recycle Bin integration yet.
+
+## Updating AXON
+
+Starting with 0.2.0, supported installations check the official GitHub Releases feed after startup and periodically while open. You can also choose **Check for updates** from the command palette. AXON offers a newer stable version and verifies the platform download against the SHA-256 reported by GitHub after you accept.
+
+- On Arch Linux, **Install** uses `pacman` through the system’s authorization prompt. A graphical Polkit agent is needed for that prompt.
+- In a writable Linux or Windows portable bundle, or a Linux install under your home directory, **Install** replaces the AXON executable in place. Your notebooks, settings, bundled helpers and installed Python environment stay in place. Use a fresh bundle when a release calls for changes to those supporting files.
+- A Windows system installation opens AXON Setup in upgrade mode. Windows can ask for approval before applying the MSI.
+- On Apple Silicon, **Open installer** opens the verified DMG. Quit AXON, replace the app through Finder, and reopen it. macOS applies its usual security checks.
+- AppImages, source builds and installations without a compatible update asset can open the GitHub release page from the update dialog.
+
+If you installed 0.1.0 with Windows Setup, uninstall it from Windows Settings before running the new installer. Version 0.1.0 has no built-in updater.
+
+Save edits, finish active work and close integrated terminals before restarting. If a download finishes while work is active, AXON keeps it ready and lets you resume through **Check for updates**. After an in-app installation, AXON reopens saved files, and kernels start offline.
 
 ## Explore scikit-learn and NumPy
 

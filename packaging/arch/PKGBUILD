@@ -1,13 +1,13 @@
 # Local packaging recipe. Run makepkg in packaging/arch inside a checkout.
 pkgname=axon
 pkgver=$(sed -n '/^\[package\]/,/^\[/s/^version = "\(.*\)"/\1/p' "$startdir/../../Cargo.toml")
-pkgrel=9
+pkgrel=1
 pkgdesc='Native deep learning notebook IDE'
 arch=('x86_64')
 license=('MIT' 'OFL-1.1' 'Apache-2.0')
-depends=('gcc-libs' 'glibc' 'fontconfig' 'libxcb' 'libxkbcommon-x11' 'wayland' 'vulkan-icd-loader' 'python' 'python-jupyter-client' 'python-ipykernel' 'python-psutil' 'python-numpy' 'python-jedi')
-makedepends=('curl' 'uv' 'cargo' 'clang' 'pkgconf')
-optdepends=('git: native source control' 'uv: environment creation and package management' 'python-seaborn: statistical plots' 'python-scipy: statistical functions' 'python-scikit-learn: classical ML models' 'glib2: move files to Trash' 'xdg-desktop-portal: desktop file chooser with matching backend' 'python-matplotlib: equations and plots' 'python-pytorch: Neural Lens tracing' 'ruff: Python lint and formatting')
+depends=('gcc-libs' 'glibc' 'fontconfig' 'libxcb' 'libxkbcommon-x11' 'wayland' 'vulkan-icd-loader' 'curl' 'python' 'python-jupyter-client' 'python-ipykernel' 'python-psutil' 'python-numpy' 'python-jedi')
+makedepends=('uv' 'cargo' 'clang' 'pkgconf')
+optdepends=('git: native source control' 'uv: environment creation and package management' 'polkit: authorize AXON package updates' 'python-seaborn: statistical plots' 'python-scipy: statistical functions' 'python-scikit-learn: classical ML models' 'glib2: move files to Trash' 'xdg-desktop-portal: desktop file chooser with matching backend' 'python-matplotlib: equations and plots' 'python-pytorch: Neural Lens tracing' 'ruff: Python lint and formatting')
 options=('!lto' '!debug')
 build() {
     cd "$startdir/../.."

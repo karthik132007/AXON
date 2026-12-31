@@ -153,6 +153,22 @@ impl Session {
                 ),
             );
         }
+        #[cfg(axon_store)]
+        {
+            // Preserve the selected venv ahead of the Store tools. ConPTY
+            // inherits these paths only in this terminal and its children.
+            let root = kernel::store_root();
+            let path = opts.env.entry("PATH".into()).or_insert_with(|| {
+                let python = root.join("python");
+                format!(
+                    "{};{};{}",
+                    python.display(),
+                    python.join("Scripts").display(),
+                    std::env::var("PATH").unwrap_or_default()
+                )
+            });
+            path.push_str(&format!(";{}", root.join("lib/axon").display()));
+        }
         let pty = tty::new(&opts, size, 0)?;
         let term = Arc::new(FairMutex::new(Term::new(
             Config {

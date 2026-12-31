@@ -21,14 +21,13 @@ hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$image"
 mounted=true
 ditto "$mount/AXON.app" "$app"
 contents="$app/Contents"
-codesign --verify --deep --strict "$app"
 plutil -lint "$contents/Info.plist"
 lipo "$contents/MacOS/AXON" -verify_arch arm64
 diff -qr "$work/examples" "$contents/Resources/examples"
 test -s "$contents/Resources/AXON.icns"
 
 if [[ "${1:-}" != --no-metal ]]; then
-    # Keep the test driver out of the signed release. Give it the app's actual
+    # Keep the test driver out of the release. Give it the app's actual
     # helper paths and the same per-user interpreter for an end-to-end run.
     cargo build --locked --features ui-smoke
     driver="$work/Test.app/Contents"

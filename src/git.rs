@@ -36,6 +36,10 @@ pub struct Git {
 }
 
 impl Git {
+    #[cfg(not(axon_store))]
+    pub fn is_busy(&self) -> bool {
+        self.busy
+    }
     fn close(&mut self) {
         self.request += 1;
         self.preview = None;
