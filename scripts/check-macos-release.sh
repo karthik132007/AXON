@@ -23,7 +23,7 @@ ditto "$mount/AXON.app" "$app"
 contents="$app/Contents"
 codesign --verify --deep --strict "$app"
 plutil -lint "$contents/Info.plist"
-lipo -verify_arch arm64 "$contents/MacOS/AXON"
+lipo "$contents/MacOS/AXON" -verify_arch arm64
 diff -qr "$work/examples" "$contents/Resources/examples"
 test -s "$contents/Resources/AXON.icns"
 
