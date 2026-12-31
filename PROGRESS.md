@@ -2,6 +2,12 @@
 
 This local development release runs on the tested Arch Linux desktop. It is suitable for evaluating real notebooks on copies of your files. The complete research IDE described in the brief remains unfinished.
 
+## Two-branch CI and stable releases
+
+- Upstream `dev` pushes and PRs to `dev` or `main` run the platform checks. The stable workflow checks the exact merge commit of an upstream `dev` PR merged into `main`. A new Cargo version requires the Windows installer and ZIP, Apple Silicon DMG, Linux AppImage, tarball and Arch package before publication as Latest.
+- The locked Linux release build, 66 Rust tests (one ignored), 103 Python tests and 10 simulated release tests passed. All three Linux packages passed SHA-256 verification. The 38,238,712-byte x64 AppImage extracted with a matching payload and displayed its first frame in extract-and-run mode on Arch Linux. The temporary notebook remained unchanged. This host lacks /dev/fuse, so mounted launch remains unverified.
+- Workflow YAML and actionlint passed with a targeted exception for GitHub's `concurrency.queue` key, which actionlint 1.7.12 does not recognize. Native hosted validation of these workflow changes and the first stable publication remain open. Administrator ruleset instructions are in [CONTRIBUTING.md](CONTRIBUTING.md#repository-settings).
+
 ## Apple Silicon
 
 Local checks for [#7](https://github.com/karthik132007/AXON/issues/7) on 2026-12-29 used an Apple M2, macOS 27.3, Rust 1.101.0, CPython 3.13.15 and PyTorch 2.16.0.

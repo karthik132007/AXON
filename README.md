@@ -14,6 +14,8 @@ AXON is a native IDE for Python notebooks, built with Rust and GPUI. Run code in
 
 AXON is in early development. Linux is the primary platform. [Apple Silicon macOS](GUIDE.md#macos-on-apple-silicon) and [Windows x64](GUIDE.md#windows-x64) support are experimental.
 
+Get platform packages and checksums from [GitHub Releases](https://github.com/karthik132007/AXON/releases). For source development and pull requests, use `dev` and follow the [contribution guide](CONTRIBUTING.md).
+
 ## Getting started
 
 On Linux, install Rust, uv and the [native dependencies](GUIDE.md#arch-linux-prerequisites). Run these commands from the repository root.

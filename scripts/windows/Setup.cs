@@ -9,7 +9,6 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("AXON Setup")]
 [assembly: AssemblyProduct("AXON")]
-[assembly: AssemblyVersion("0.1.0.0")]
 
 sealed class Setup : Form {
     static readonly Color Mint = Color.FromArgb(104, 225, 192);
