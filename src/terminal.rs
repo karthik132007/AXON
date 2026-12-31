@@ -767,6 +767,10 @@ mod tests {
         wait(&|| session.exited());
     }
 
+    // Cold PowerShell startup can exceed ten seconds on hosted Windows runners.
+    #[cfg(windows)]
+    const WINDOWS_PTY_TIMEOUT: Duration = Duration::from_secs(30);
+
     #[cfg(windows)]
     #[test]
     fn real_pty_scrollback_search_resize_and_exit() {
@@ -777,7 +781,8 @@ mod tests {
         };
         let (session, _rx) = Session::start(1, 1, &cfg, tmp.path(), None).unwrap();
         let wait = |predicate: &dyn Fn() -> bool| {
-            for _ in 0..500 {
+            let start = std::time::Instant::now();
+            while start.elapsed() < WINDOWS_PTY_TIMEOUT {
                 if predicate() {
                     return;
                 }
@@ -856,7 +861,8 @@ mod tests {
         let env_text = env.to_string_lossy().into_owned();
         let scripts_text = scripts.to_string_lossy().into_owned();
         let mut screen = String::new();
-        for _ in 0..500 {
+        let start = std::time::Instant::now();
+        while start.elapsed() < WINDOWS_PTY_TIMEOUT {
             screen = session.screen();
             let lines = screen.lines().map(str::trim).collect::<Vec<_>>();
             if lines.contains(&env_text.as_str()) && lines.contains(&scripts_text.as_str()) {
@@ -874,7 +880,8 @@ mod tests {
         let cfg = Settings::default();
         let (session, _rx) = Session::start(1, 1, &cfg, tmp.path(), None).unwrap();
         let wait = |predicate: &dyn Fn() -> bool| {
-            for _ in 0..500 {
+            let start = std::time::Instant::now();
+            while start.elapsed() < WINDOWS_PTY_TIMEOUT {
                 if predicate() {
                     return;
                 }
